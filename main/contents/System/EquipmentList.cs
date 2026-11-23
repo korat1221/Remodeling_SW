@@ -1983,6 +1983,12 @@ namespace main.contents
                             AirHP_dataGridView.Rows[e.RowIndex].Cells[14].Value = "-";
                             AirHP_dataGridView.Rows[e.RowIndex].Cells[15].Value = "-";
                         }
+                        else if (currentValue == "난방")
+                        {
+                            AirHP_dataGridView.Rows[e.RowIndex].Cells[7].Value = "-";
+                            AirHP_dataGridView.Rows[e.RowIndex].Cells[8].Value = "-";
+                            AirHP_dataGridView.Rows[e.RowIndex].Cells[9].Value = "-";
+                        }
                         else
                         {
                             AirHP_dataGridView.Rows[e.RowIndex].Cells[10].Value = "";
@@ -1993,7 +1999,6 @@ namespace main.contents
                             AirHP_dataGridView.Rows[e.RowIndex].Cells[15].Value = "";
                         }
                     }
-
                 }
             }
         }
