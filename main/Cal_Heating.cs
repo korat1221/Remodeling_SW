@@ -33,6 +33,12 @@ namespace main
         double PipeD, PipeInsD, PipeIns_Ramda;
         double LV = 0, LS = 0, LA = 0; //Distribution Data
         double PsiV = 0, PsiS = 0, PsiA = 0;//Distribution Data
+        //축열탱크배관열손실
+        double SPipeD, SPipeInsD, SPipeIns_Ramda, StoragePumpNumber;
+        double SLV = 0, SLS = 0, SLA = 0; //Distribution Data
+        double SPsiV = 0, SPsiS = 0, SPsiA = 0;//Distribution Data
+        string StorageInstall, StoragePumpBalance, StoragePumpControl;
+
         String PipeIns;
         int ZoneCount;
         public ArrayList SelectZone_split = new ArrayList(); public ArrayList SelectAHU_split = new ArrayList(); public ArrayList SelectBoiler_split = new ArrayList(); public ArrayList BoilerNum_split = new ArrayList(); public ArrayList SelectABS_split = new ArrayList(); public ArrayList ABSNum_split = new ArrayList(); public ArrayList SelectDH_split = new ArrayList();
@@ -554,6 +560,7 @@ namespace main
         }
         public void Load_DistributionData(string ProjNum)
         {
+            //배관열손실
             string[][] Value = Program.DB.getValue(ProjNum, "Distribution_Form", "배관길이,선형열관류율", "번호 = '" + HeatingNum + "' and 설비유형='난방' and 배관유형 ='주배관'");
             if (Value.Length > 0)
             {
@@ -571,6 +578,25 @@ namespace main
             {
                 LA = Program.UTIL.ToDoubleOrZero(Value[0][0]);
                 PsiA = Program.UTIL.ToDoubleOrZero(Value[0][1]);
+            }
+            //축열탱크배관열손실
+            Value = Program.DB.getValue(ProjNum, "Distribution_Form", "배관길이,선형열관류율", "번호 = '" + HeatingNum + "' and 설비유형='난방저장' and 배관유형 ='주배관'");
+            if (Value.Length > 0)
+            {
+                SLV = Program.UTIL.ToDoubleOrZero(Value[0][0]);
+                SPsiV = Program.UTIL.ToDoubleOrZero(Value[0][1]);
+            }
+            Value = Program.DB.getValue(ProjNum, "Distribution_Form", "배관길이,선형열관류율", "번호 =  '" + HeatingNum + "' and 설비유형='난방저장' and 배관유형 ='수직배관'");
+            if (Value.Length > 0)
+            {
+                SLS = Program.UTIL.ToDoubleOrZero(Value[0][0]);
+                SPsiS = Program.UTIL.ToDoubleOrZero(Value[0][1]);
+            }
+            Value = Program.DB.getValue(ProjNum, "Distribution_Form", "배관길이,선형열관류율", "번호 =  '" + HeatingNum + "' and 설비유형='난방저장' and 배관유형 ='분기관'");
+            if (Value.Length > 0)
+            {
+                SLA = Program.UTIL.ToDoubleOrZero(Value[0][0]);
+                SPsiA = Program.UTIL.ToDoubleOrZero(Value[0][1]);
             }
 
         }
@@ -593,9 +619,15 @@ namespace main
             string[][] Value = Program.DB.getValue(ProjNum, "HeatingSystem_Form", "축열유무,축열펌프유무,축열펌프,축열용량", "번호 = '" + HeatingNum + "'");
             if (Value.Length > 0)
             {
-                StorageUse = Value[0][0];
-                StoragePumpUse = Value[0][1];
-                StoragePump = Value[0][2];
+                ArrayList arr = new ArrayList();
+                arr = Split_(Value[0][0].ToString());
+                StorageUse = arr[0].ToString();
+                if (arr.Count > 1)
+                {
+                    StorageInstall = arr[1].ToString();
+                }
+                StoragePumpUse = Value[0][1].ToString();
+                StoragePump = Value[0][2].ToString();
                 if (Value[0][3] != null && Value[0][3] != "")
                 {
                     Vs = Program.UTIL.ToDoubleOrZero(Value[0][3]);
@@ -1150,6 +1182,7 @@ namespace main
             //결과 변수
             double[] Qhd_V = new double[12], Qhd_S = new double[12], Qhd_A = new double[12];
 
+
             #region theta_w_mean 계산
             for (int mth = 0; mth < 12; mth++)
             {
@@ -1302,10 +1335,74 @@ namespace main
                 if (double.IsNaN(dtheta_s[mth])) { dtheta_s[mth] = 0; }
                 if (double.IsNaN(theta_av_s[mth])) { theta_av_s[mth] = 0; }
             }
+
         }
         public void Calc_Qh_s(string ProjNum)
         {
+            //축열탱크배관열손실 계산
+            double fcon = 0;
+            double[] Qhs_V = new double[12], Qhs_S = new double[12], Qhs_A = new double[12], Qhsd = new double[12]; //축열탱크배관열손실
+            double[,] theta_amb = new double[12, 3]; //배관 설치 주변 온도: 주배관, 수직배관, 분기관 순서
+            if (StorageInstall == "생산설비와 다른실")
+            {
+                #region theta_amb 주배관
+                for (int mth = 0; mth < 12; mth++)
+                {
+                    if (SystemLoacation == "단열외피 외부")//비난방공간, 난방기간이면 20과 실외온도 평균, 비난방기간이면 22와 실외온도 평균
+                    {
+                        if (Qhb_mth_sum[mth] > 0) theta_amb[mth, 0] = 0.5 * (20 + theta_e[mth]);
+                        else theta_amb[mth, 0] = 0.5 * (22 + theta_e[mth]);
+                    }
+                    else if (SystemLoacation == "외기")//실외공간
+                    {
+                        theta_amb[mth, 0] = theta_e[mth];
+                    }
+                    else//난방기간이면 20, 비난방기간이면 22
+                    {
+                        if (Qhb_mth_sum[mth] > 0) theta_amb[mth, 0] = 20;
+                        else theta_amb[mth, 0] = 22;
+                    }
+                }
+                #endregion
 
+                #region theta_amb 수직배관
+                for (int mth = 0; mth < 12; mth++)
+                {
+                    if (Qhb_mth_sum[mth] > 0) theta_amb[mth, 1] = 20;
+                    else theta_amb[mth, 1] = 22;
+                }
+                #endregion
+
+                #region theta_amb 분기관
+                for (int mth = 0; mth < 12; mth++)
+                {
+                    if (Qhb_mth_sum[mth] > 0) theta_amb[mth, 2] = 20;
+                    else theta_amb[mth, 2] = 22;
+                }
+                #endregion
+
+                for (int mth = 0; mth < 12; mth++)
+                {
+                    Qhs_V[mth] = Math.Max(0.001 * SPsiV * SLV * (theta_av_s[mth] - theta_amb[mth, 0]) * thrL[mth], 0);
+                    Qhs_S[mth] = Math.Max(0.001 * SPsiS * SLS * (theta_av_s[mth] - theta_amb[mth, 1]) * thrL[mth], 0);
+                    Qhs_A[mth] = Math.Max(0.001 * SPsiA * SLA * (theta_av_s[mth] - theta_amb[mth, 2]) * thrL[mth], 0);
+                    Qhsd[mth] = Qhs_V[mth] + Qhs_S[mth] + Qhs_A[mth];
+                }
+                fcon = 1;
+            }
+            else if(StorageInstall =="생산설비와 같은실")
+            {
+                fcon = 1.2;
+            }
+            else
+            {
+                for (int mth = 0; mth < 12; mth++)
+                {
+                    Qhsd[mth] = 0;
+                }
+                fcon = 1;
+            }
+            
             double[] thetai = new double[12];
             if (Vs > 0)
             {
@@ -1325,19 +1422,29 @@ namespace main
                 {
                     thetai[mth] = theta_ih_avg[mth];
                 }
-                Qh_s[mth] = (theta_av_s[mth] - thetai[mth]) / 45 * dop_mth_avg[mth] * Qs_po_day;
+                Qh_s[mth] = fcon * (theta_av_s[mth] - thetai[mth]) / 45 * dop_mth_avg[mth] * Qs_po_day+Qhsd[mth];
                 if (double.IsNaN(Qh_s[mth])) { Qh_s[mth] = 0; }
             }
-
-            string[][] Value = Program.DB.getValue(ProjNum, "User_Pump", "동력", "번호 = '" + StoragePump + "'");
-            if (Value.Length > 0)
+            
+            double pumppower = 0;
+            if(StoragePumpUse == "표준값")
             {
-                for (int mth = 0; mth < 12; mth++)
-                {
-                    double tPu = beta_h_s[mth] * 24 * dhrB[mth];
-                    Wh_s[mth] = Program.UTIL.ToDoubleOrZero(Value[0][0]) * tPu / 1000;
-                    if (double.IsNaN(Wh_s[mth])) { Wh_s[mth] = 0; }
-                }
+                pumppower = Convert.ToDouble(StoragePump);
+            }
+            else if(StoragePumpUse == "장비일람표")
+            {
+                string[][] pump = Program.DB.getValue(ProjNum, "User_Pump", "동력", "번호 = '" + StoragePump + "'");
+                if(pump.Length>0) pumppower = Convert.ToDouble(pump[0][0].ToString());
+            }
+            else if(StoragePumpUse =="펌프 없음")
+            {
+                pumppower = 0;
+            }
+            for (int mth = 0; mth < 12; mth++)
+            {
+                double tPu = beta_h_s[mth] * 24 * dhrB[mth];
+                Wh_s[mth] = pumppower * tPu / 1000;
+                if (double.IsNaN(Wh_s[mth])) { Wh_s[mth] = 0; }
             }
         }
         public void Calc_beta_gen()

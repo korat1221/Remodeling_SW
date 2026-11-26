@@ -39,13 +39,12 @@ namespace main.subcontents.HeatingSystem
 
 
             HC_comboBox.Items.Clear();
-            HC_comboBox.Items.AddRange(new string[] { "냉방" });
+            HC_comboBox.Items.AddRange(new string[] { "난방","냉난방" });
             HC_comboBox.SelectedIndex = 0;
             Carrier_comboBox.Items.Clear();
             Carrier_comboBox.Items.AddRange(new string[] { "전기", "가스" });
 
             Carrier_comboBox.SelectedIndex = 0;
-
 
             if (SelectHP_nonsplit != null)
             {
@@ -79,7 +78,7 @@ namespace main.subcontents.HeatingSystem
                 Carrier_comboBox.Visible = true;
                 Carrier_label.Visible = true;
             }
-            else
+            else //장비일람표 적용
             {
                 Carrier_comboBox.Visible = false;
                 Carrier_label.Visible = false;
@@ -234,7 +233,7 @@ namespace main.subcontents.HeatingSystem
             }
             else
             {
-                string[][] User_Value = Program.DB.getValue(DB.type.ProjDB, "User_AirHP", "번호,명칭,연료,공급유형,난방정격용량,난방정격COP,난방정격소비전력,한랭지용량,한랭지COP,한랭지소비전력", "난방냉방 = '냉난방'");
+                string[][] User_Value = Program.DB.getValue(DB.type.ProjDB, "User_AirHP", "번호,명칭,연료,공급유형,난방정격용량,난방정격COP,난방정격소비전력,한랭지용량,한랭지COP,한랭지소비전력", "난방냉방 = '"+HC+"'");
                 if (User_Value.Length > 0)
                 {
                     for (int n = 0; n < User_Value.Length; n++)
