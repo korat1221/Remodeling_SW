@@ -41,7 +41,8 @@ namespace main.contents
         String SelectHP_nonsplit, HPNum_nonsplit, HPControl_nonsplit; //외기/지열/지하수 순 
         String SelectDH_nonsplit;
         String PumpUse, PumpMethod, Pump1, Pump2, Pump1Valve, Pump2Valve, Pump1Control, Pump2Control; double Pump1Num, Pump2Num, Pump1Head, Pump2Head, Pump1Volume, Pump2Volume;
-        String StorageUse, StoragePumpUse, StoragePump, StorageType; double Vs;
+        String StorageUse, StoragePumpUse, StoragePump, StorageType, StorageInstall; double Vs;
+        String StorageUseInstall;
         String[] SystemType = { "보일러", "지역난방", "태양열시스템", "연료전지", "히트펌프" };//히트펌프는 급탕히트펌프만 해당됨
         String PipeType;
         double theta_w_flw, theta_w_ret; //공급온도 환수온ㄷ
@@ -50,8 +51,8 @@ namespace main.contents
         string[][] 프로젝트유형;
 
         //분배열손실항목 추가
-        double PipeIns_Ramda;
-        String PipeIns, PipeD_SelectMode, HeatS_type; //직팽식인지 확인필요
+        double PipeIns_Ramda, SPipeIns_Ramda;
+        String PipeIns, PipeD_SelectMode, HeatS_type, SPipeIns, SPipeD_SelectMode; //직팽식인지 확인필요
         double Qw_max;
         //추가
         int SelectRow;
@@ -95,9 +96,6 @@ namespace main.contents
             SLRL_comboBox.Items.Clear();
             SLRL_comboBox.Items.Add("표준");
             SLRL_comboBox.Items.Add("입력");
-            //SLRL_comboBox.Items.Add("고온수(70/55)");
-            //SLRL_comboBox.Items.Add("중온수(55/45)");
-            //SLRL_comboBox.Items.Add("저온수(35/28)");
             SLRL_comboBox.SelectedIndex = 1;
 
             //설비유형 콤보박스
@@ -116,16 +114,23 @@ namespace main.contents
             StorageUse_comboBox.Items.Add("축열탱크 없음");
             StorageUse_comboBox.Items.Add("축열탱크 있음");
             StorageUse_comboBox.SelectedIndex = 0;
-            //축열펌프 유무 콤보박스
-            StoragePump_comboBox.Items.Clear();
-            StoragePump_comboBox.Items.Add("축열펌프 없음");
-            StoragePump_comboBox.Items.Add("축열펌프 있음");
-            StoragePump_comboBox.SelectedIndex = 0;
             //펌프 유무 콤보박스 
+            StoragePump_comboBox.Items.Clear();
+            StoragePump_comboBox.Items.Add("펌프 없음");
+            StoragePump_comboBox.Items.Add("표준값");
+            StoragePump_comboBox.Items.Add("장비일람표");
+            StoragePump_comboBox.SelectedIndex = 0;
+
             PumpUse_comboBox.Items.Clear();
-            PumpUse_comboBox.Items.Add("펌프 있음");
             PumpUse_comboBox.Items.Add("펌프 없음");
-            PumpUse_comboBox.SelectedIndex = 1;
+            PumpUse_comboBox.Items.Add("펌프 있음");
+            PumpUse_comboBox.SelectedIndex = 0;
+
+            //축열탱크설치위치 콤보박스
+            Slocation_ComboBox.Items.Clear();
+            Slocation_ComboBox.Items.Add("생산설비와 동일실");
+            Slocation_ComboBox.Items.Add("생산설비와 다른실");
+            Slocation_ComboBox.SelectedIndex = 0;
             //펌프 방식 콤보박스
             PumpMethod_comboBox.Items.Clear();
             PumpMethod_comboBox.Items.Add("1차펌프");
@@ -135,7 +140,6 @@ namespace main.contents
             PipeType_ComboBox.Items.Clear();
             PipeType_ComboBox.Items.Add("단일배관");
             PipeType_ComboBox.Items.Add("순환배관");
-
 
             DistpictureBox.Parent = ImagePanel;
             SyspictureBox.Parent = DistpictureBox;
@@ -151,6 +155,7 @@ namespace main.contents
 
             //분배열손실 추가항목
             PipeD_ComboBox.Items.AddRange(new string[] { "표준", "직접" });
+            SPipeInsD_ComboBox.Items.AddRange(new string[] { "표준", "직접" });
         }
         private void GeneralPanel_Paint(object sender, PaintEventArgs e)
         {
@@ -335,7 +340,7 @@ namespace main.contents
 
         private void PipeType_ComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (PipeType_ComboBox.SelectedItem != null&& PipeType_ComboBox.SelectedItem != "")
+            if (PipeType_ComboBox.SelectedItem != null && PipeType_ComboBox.SelectedItem != "")
             {
                 PipeType = PipeType_ComboBox.Text;
             }
@@ -898,8 +903,6 @@ namespace main.contents
                     break;
                 }
             }
-
-
             for (int k = 0; k < Solar_dataGridView.Rows.Count; k++)
             {
                 if (k == Solar_dataGridView.Rows.Count - 1 && Solar_dataGridView.Rows[k].Cells[9].Value != null && Solar_dataGridView.Rows[k].Cells[10].Value != null && Solar_dataGridView.Rows[k].Cells[11].Value != null)
@@ -1659,7 +1662,7 @@ namespace main.contents
                     Vs_label1.Visible = true;
                     Vs_textBox.Visible = true;
                     Vs_label2.Visible = true;
-                    Pipe_panel.Visible = true;
+                    Pipe_panel.Visible = true; //축열탱크 적용시 배관 열손실을 반영함
                     Pipe_dataGridView.Visible = true;
                 }
                 else
@@ -1675,6 +1678,28 @@ namespace main.contents
                 Vs = 0;
             }
         }
+        private void Slocation_ComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (Slocation_ComboBox.SelectedItem != null)
+            {
+                StorageInstall = Slocation_ComboBox.SelectedItem.ToString();
+                StorageUseInstall = StorageUse + "+" + StorageInstall;
+                if (StorageInstall == "생산설비와 다른실")
+                {
+                    SPipe_dataGridView.Visible = true;
+                    SPipe_panel.Visible = true;
+                    Create_Pipe_Table(SPipe_dataGridView);
+                }
+                else
+                {
+                    SPipe_dataGridView.Visible = false;
+                    SPipe_panel.Visible = false;
+                    //DB 지움
+                    Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
+                }
+            }
+        }
+
 
         private void Vs_textBox_TextChanged(object sender, EventArgs e)
         {
@@ -1685,19 +1710,29 @@ namespace main.contents
             if (StoragePump_comboBox.SelectedItem != null)
             {
                 StoragePumpUse = StoragePump_comboBox.SelectedItem.ToString();
-                if (StoragePumpUse == "축열펌프 있음")
+
+                if (StoragePumpUse == "장비일람표")
                 {
                     StoragePump_label.Visible = true;
                     StoragePump_textBox.Visible = true;
+                    StoragePump_textBox.Text = null;
                     StoragePump_button.Visible = true;
-                    Create_StoragePump_Table();
                 }
-                else
+                else if (StoragePumpUse == "표준값")
+                {
+                    StoragePump_label.Visible = true;
+                    StoragePump_textBox.Visible = true;
+                    StoragePump_button.Visible = false;
+                    double PumpPower = 40 + 0.03 * ZoneArea;
+                    StoragePump = string.Format("{0:F0}", PumpPower);
+                    StoragePump_textBox.Text = StoragePump;
+                }
+                else if (StoragePumpUse == "펌프 없음")
                 {
                     StoragePump_label.Visible = false;
+                    StoragePump_textBox.Text = null;
                     StoragePump_textBox.Visible = false;
                     StoragePump_button.Visible = false;
-                    StoragePump_dataGridView.Columns.Clear();
                 }
             }
             else
@@ -1706,7 +1741,23 @@ namespace main.contents
             }
             Stopump();
         }
-
+        private void StoragePump_button_Click(object sender, EventArgs e)
+        {
+            DHW_PumpDB heating_pump = new DHW_PumpDB(StoragePump);
+            DialogResult result = heating_pump.ShowDialog();
+            if (result == DialogResult.OK)
+            {
+                if (heating_pump.SelectPump != null)
+                {
+                    StoragePump = heating_pump.SelectPump;
+                    string[][] Value = Program.DB.getValue(DB.type.ProjDB, "User_Pump", "동력", "번호 = '" + StoragePump + "'");
+                    if (Value.Length > 0)
+                    {
+                        StoragePump_textBox.Text = Value[0][0].ToString();
+                    }
+                }
+            }
+        }
         private void StorageType_comboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (StorageType_comboBox.SelectedItem != null)
@@ -1740,58 +1791,23 @@ namespace main.contents
                     break;
             }
         }
-        private void Create_StoragePump_Table()
-        {
-            new StackedHeaderDecorator(StoragePump_dataGridView, DataGridViewAutoSizeColumnsMode.Fill);
-            StoragePump_dataGridView.Columns.Clear();
-            StoragePump_dataGridView.Columns.Add("A0", "구분");
-            StoragePump_dataGridView.Columns.Add("A1", "펌프번호");
-            StoragePump_dataGridView.Columns.Add("A2", "명칭");
-            StoragePump_dataGridView.Columns.Add("A3", "종류");
-            StoragePump_dataGridView.Columns.Add("A4", "A효율.[%]");
-            StoragePump_dataGridView.Columns.Add("A5", "B효율.[%]");
-            StoragePump_dataGridView.Columns.Add("A6", "유량.[CMH]");
-            StoragePump_dataGridView.Columns.Add("A7", "동력.[kW]");
-            StoragePump_dataGridView.Columns.Add("A8", "양정.[m]");
-            StoragePump_dataGridView.Columns[5].Visible = false;
-            StoragePump_dataGridView.Columns[0].Width = 70;
-            StoragePump_dataGridView.Columns[1].Width = 50;
 
-        }
-        private void StoragePump_button_Click(object sender, EventArgs e)
-        {
-            DHW_PumpDB heating_pump = new DHW_PumpDB(StoragePump);
-            DialogResult result = heating_pump.ShowDialog();
-            if (result == DialogResult.OK)
-            {
-                if (heating_pump.SelectPump != null)
-                {
-                    if (StoragePump_dataGridView.Rows.Count == 0)
-                    {
-                        StoragePump_dataGridView.Rows.Add();
-                    }
-
-                    StoragePump = heating_pump.SelectPump;
-                    Load_StoragePump(StoragePump);
-                }
-            }
-        }
         private void Load_StoragePump(String StoragePump)
         {
             string[][] Value = Program.DB.getValue(DB.type.ProjDB, "User_Pump", "번호,명칭,종류,A효율,B효율,유량,동력,양정", "번호 = '" + StoragePump.ToString() + "'");
             if (Value.Length > 0)
             {
                 StoragePump_textBox.Text = Value[0][0];
-                StoragePump_dataGridView.Rows[0].Cells[0].Value = "축열펌프";
+                SPipe_dataGridView.Rows[0].Cells[0].Value = "축열펌프";
                 for (int a = 0; a < Value[0].Length; a++)
                 {
-                    StoragePump_dataGridView.Rows[0].Cells[a + 1].Value = Value[0][a];
+                    SPipe_dataGridView.Rows[0].Cells[a + 1].Value = Value[0][a];
                 }
-                Program.UTIL.dataGridView_doubleComa(StoragePump_dataGridView, 0, 4, 1);
-                Program.UTIL.dataGridView_doubleComa(StoragePump_dataGridView, 0, 5, 1);
-                Program.UTIL.dataGridView_doubleComa(StoragePump_dataGridView, 0, 6, 0);
-                Program.UTIL.dataGridView_doubleComa(StoragePump_dataGridView, 0, 7, 0);
-                Program.UTIL.dataGridView_doubleComa(StoragePump_dataGridView, 0, 8, 0);
+                Program.UTIL.dataGridView_doubleComa(SPipe_dataGridView, 0, 4, 1);
+                Program.UTIL.dataGridView_doubleComa(SPipe_dataGridView, 0, 5, 1);
+                Program.UTIL.dataGridView_doubleComa(SPipe_dataGridView, 0, 6, 0);
+                Program.UTIL.dataGridView_doubleComa(SPipe_dataGridView, 0, 7, 0);
+                Program.UTIL.dataGridView_doubleComa(SPipe_dataGridView, 0, 8, 0);
             }
         }
 
@@ -1833,6 +1849,7 @@ namespace main.contents
                 {
                     PumpMethod_label.Visible = true;
                     PumpMethod_comboBox.Visible = true;
+                    Pump_dataGridView.Visible = true;
                     Create_Pump_Table();
                 }
                 else
@@ -1841,6 +1858,7 @@ namespace main.contents
                     PumpMethod_comboBox.Visible = false;
                     PumpMethod_comboBox.SelectedItem = null;
                     Pump_dataGridView.Columns.Clear();
+                    Pump_dataGridView.Visible = false;
                     ChangeVisble_Pump(null);
                 }
             }
@@ -2052,7 +2070,7 @@ namespace main.contents
                 double[] supplyPoints = { 70, 55, 35 };
                 double[] returnPoints = { 55, 45, 28 };
                 int n = supplyPoints.Length;
-                
+
                 // 범위를 벗어나는 경우 처리 (양 끝단 값으로 고정 - 외삽 방지)
                 if (thetaWflw >= supplyPoints[0]) return returnPoints[0];
                 if (thetaWflw <= supplyPoints[n - 1]) return returnPoints[n - 1];
@@ -2119,7 +2137,7 @@ namespace main.contents
 
 
 
-        private void LoadImage(string pinfo) // 1.분배설비 그림넣기
+        private void LoadImage(string pinfo) // 1.분배설비 단관선 or 순환배관선 그림넣기
         {
             string pumpinfo;
             if (pinfo == "" || pinfo == null || pinfo == "펌프 없음")
@@ -2128,7 +2146,7 @@ namespace main.contents
             }
             else
             {
-                pumpinfo = pinfo;
+                pumpinfo = "펌프 있음";
             }
             string[][] Image = Program.DB.getValue(DB.type.BaseDB_Heating, "난방설비이미지", "이미지", "항목유형 = '급탕설비' And 설비유형 = '" + pumpinfo + "'");
             if (Image.Length > 0)
@@ -2245,12 +2263,11 @@ namespace main.contents
 
         private void StorageImage(string install)//３.저장설비 그림
         {
-            if (StorageUse == "축열탱크 없음")
+           if (StorageUse == "축열탱크 없음")
             {
                 LoadImage(PumpUse);
                 StopictureBox.Visible = false;
             }
-
             else
             {
                 LoadImage("펌프 있음");
@@ -2268,7 +2285,7 @@ namespace main.contents
 
         void Stopump() //저장설비 펌프
         {
-            if (StoragePumpUse == "축열펌프 있음")
+            if (StoragePumpUse == "표준"||StoragePumpUse =="장비일람표")
             {
                 string[][] stoimage = Program.DB.getValue(DB.type.BaseDB_Heating, "난방설비이미지", "이미지", "항목유형='분배설비' And 설비유형='펌프'");
                 stopumppictureBox.Visible = true;
@@ -2399,6 +2416,7 @@ namespace main.contents
             Save_Pump();
             //분배열손실 추가함
             Pipe_Save();
+            SPipe_Save();
 
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,명칭,존", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + Name + "','" + SelectZone_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,설치위치,공급환수온도,복합설비유무,주요설비,보조설비1,보조설비2", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SystemLoacation + "','" + SLRL + "','" + Complex + "','" + MainSystem + "','" + Sub1System + "','" + Sub2System + "'", "번호");
@@ -2406,11 +2424,11 @@ namespace main.contents
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,태양열번호,모듈개수,모듈방위,모듈기울기", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectSolar_nonsplit + "','" + SolarNum_nonsplit + "','" + SolarDirection_nonsplit + "','" + SolarDegree_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,지역난방번호", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectDH_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,펌프유무,펌프방식,펌프1종류,펌프2종류,펌프1밸브,펌프2밸브,펌프1제어,펌프2제어,펌프1대수,펌프2대수,펌프1유량,펌프2유량,펌프1양정,펌프2양정", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + PumpUse + "','" + PumpMethod + "','" + Pump1 + "','" + Pump2 + "','" + Pump1Valve + "','" + Pump2Valve + "','" + Pump1Control + "','" + Pump2Control + "','" + Pump1Num.ToString() + "','" + Pump2Num.ToString() + "','" + Pump1Volume.ToString() + "','" + Pump2Volume.ToString() + "','" + Pump1Head.ToString() + "','" + Pump2Head.ToString() + "'", "번호");
-            Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,축열유무,축열펌프유무,축열펌프,축열용량,축열유형", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + StorageUse + "','" + StoragePumpUse + "','" + StoragePump + "','" + Vs.ToString() + "','" + StorageType + "'", "번호");
+            Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,축열유무,축열펌프유무,축열펌프,축열용량,축열유형", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + StorageUseInstall + "','" + StoragePumpUse + "','" + StoragePump + "','" + Vs.ToString() + "','" + StorageType + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,배관유형,공급온도,환수온도", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + PipeType + "','" + theta_w_flw.ToString() + "','" + theta_w_ret.ToString() + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,히트펌프번호,히트펌프제어방식,히트펌프대수", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectHP_nonsplit + "','" + HPControl_nonsplit + "','" + HPNum_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,연료전지번호,연료전지대수,연료전지설치유형,연료전지생산유형", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectFC_nonsplit + "','" + FCNum_nonsplit + "','" + FCElecInstall_nonsplit + "','" + FCElecHeat_nonsplit + "'", "번호");
-            
+
         }
 
 
@@ -2468,9 +2486,9 @@ namespace main.contents
             PumpUse = null; PumpMethod = null; Pump1 = null; Pump2 = null; Pump1Valve = null; Pump2Valve = null; Pump1Control = null; Pump2Control = null;
             Pump1Head = 0; Pump2Head = 0; Pump1Volume = 0; Pump2Volume = 0;
             Pump1Num = 0; Pump2Num = 0;
-            StorageUse = null; StoragePumpUse = null; StoragePump = null; Vs = 0;
+            StorageUse = null; StoragePumpUse = null; StoragePump = null; Vs = 0; StorageUseInstall = null; StorageInstall = null;
             SelectZone_split.Clear(); SelectBoiler_split.Clear();
-            PipeType = null; theta_w_flw = 0; theta_w_ret = 0; 
+            PipeType = null; theta_w_flw = 0; theta_w_ret = 0;
             ZoneArea = 0;
 
             Num_textBox.Text = null;
@@ -2514,13 +2532,6 @@ namespace main.contents
             Vs_textBox.Text = null;
             StoragePump_comboBox.SelectedItem = null;
             StoragePump_textBox.Text = null;
-            StoragePump_dataGridView.Columns.Clear();
-            StoragePump_dataGridView.Rows.Clear();
-
-            //PipeD_comboBox.SelectedItem = null;
-            //PipeInsD_textBox.Text = null;
-            //PipeIns_Ramda_textBox.Text = null;
-            //PipeIns_textBox.Text = null;
 
             Zone_Qba_textBox.Text = null;
             Zone_Qmax_textBox.Text = null;
@@ -2534,6 +2545,15 @@ namespace main.contents
             PipeIns_Ramda_textBox.Text = null;
             PipeIns_textBox.Text = null;
             PipeD_SelectMode = null;
+
+            //저장 탱크 분배열손실 항목 추가
+            SPipe_dataGridView.Visible = false;
+            SPipe_dataGridView.Columns.Clear();
+            SPipe_dataGridView.Rows.Clear();
+            SPipeIns = null;
+            SPipeIns_Ramda_textBox.Text = null;
+            SPipeIns_textBox.Text = null;
+            SPipeD_SelectMode = null;
         }
 
         //새로추가함
@@ -2557,7 +2577,7 @@ namespace main.contents
                 }
             }
 
-            
+
         } //새로추가함
 
         public string FC_num()
@@ -2599,7 +2619,7 @@ namespace main.contents
                      "','" + SolarDirection_nonsplit + "', '" + SolarDegree_nonsplit + "'", "번호,태양열번호,설비번호");
             }
 
-            
+
         } //새로추가함
 
         public string solar_num()
@@ -2654,7 +2674,7 @@ namespace main.contents
                 SLRL_comboBox.SelectedItem = Value[0][1];
                 SLRL = Value[0][1];
 
-                if(SLRL == "입력")
+                if (SLRL == "입력")
                 {
                     string[][] temp = Program.DB.getValue(DB.type.ProjDB, "DHWSystem_Form", "공급온도", "번호 = '" + ID + "'");
                     if (temp.Length > 0 && double.TryParse(temp[0][0], out double supTemp))
@@ -2680,7 +2700,7 @@ namespace main.contents
             if (Value.Length > 0)
             {
                 SelectBoiler_nonsplit = Value[0][0];
-              
+
                 if (SelectBoiler_nonsplit != "" && SelectBoiler_nonsplit != null)
                 {
                     Split_Boiler(SelectBoiler_nonsplit);
@@ -2695,7 +2715,7 @@ namespace main.contents
             if (Value.Length > 0)
             {
                 SelectFC_nonsplit = Value[0][0];
-               
+
                 if (SelectFC_nonsplit != "" && SelectFC_nonsplit != null)
                 {
                     Split_FC(SelectFC_nonsplit);
@@ -2737,11 +2757,11 @@ namespace main.contents
             if (Value.Length > 0)
             {
                 SelectDH_nonsplit = Value[0][0];
-                
+
                 if (SelectDH_nonsplit != "" && SelectDH_nonsplit != null)
-                {    
+                {
                     Split_DH(SelectDH_nonsplit);
-                    
+
                     HeatS_type = "수방식";
                 }
             }
@@ -2841,25 +2861,49 @@ namespace main.contents
             Value = Program.DB.getValue(DB.type.ProjDB, "DHWSystem_Form", "축열유무,축열펌프유무,축열펌프,축열용량", "번호 = '" + ID + "'");
             if (Value.Length > 0)
             {
-                StorageUse = Value[0][0];
-                StorageUse_comboBox.SelectedItem = StorageUse;
-
-                StoragePumpUse = Value[0][1];
-                StoragePump_comboBox.SelectedItem = StoragePumpUse;
-                if (StoragePumpUse == "축열펌프 없음" || StoragePumpUse=="")
+                StorageUseInstall = Value[0][0].ToString();
+                ArrayList arr = new ArrayList();
+                arr = Split_(StorageUseInstall);
+                StorageUse = arr[0].ToString();
+                if (arr.Count > 1)
                 {
-                    StoragePump_dataGridView.Visible = false;
+                    StorageInstall = arr[1].ToString();
+                    Slocation_ComboBox.SelectedItem = StorageInstall;
+                }
+                else StorageInstall = null;
+                StorageUse_comboBox.SelectedItem = StorageUse;
+                //저장펌프내용 수정
+                StoragePumpUse = Value[0][1];
+
+                StoragePump_comboBox.SelectedItem = StoragePump_comboBox.Items.Contains(StoragePumpUse) ? StoragePumpUse : "펌프 없음";
+
+                if (StoragePumpUse == "장비일람표")
+                {
+                    StoragePump = Value[0][2];
+                    string[][] pump = Program.DB.getValue(DB.type.ProjDB, "User_Pump", "동력", "번호 = '" + StoragePump + "'");
+                    if (pump.Length > 0)
+                    {
+                        StoragePump_textBox.Text = pump[0][0].ToString();
+                    }
+                }
+                else if (StoragePumpUse == "표준값")
+                {
+                    StoragePump = Value[0][2];
+                }
+                else StoragePump = null;
+
+                if (StorageInstall == "생산설비와 다른실")
+                {
+                    SPipe_dataGridView.Visible = true;
+                    SPipe_panel.Visible = true;
+                    Create_Pipe_Table(SPipe_dataGridView);
                 }
                 else
                 {
-                    StoragePump_dataGridView.Visible = true;
-                    StoragePump = Value[0][2];
-
-                    if (StoragePump_dataGridView.Rows.Count == 0)
-                    {
-                        StoragePump_dataGridView.Rows.Add();
-                    }
-                    Load_StoragePump(StoragePump);
+                    SPipe_dataGridView.Visible = false;
+                    SPipe_panel.Visible = false;
+                    //DB 지움
+                    Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
                 }
 
                 if (Value[0][3] != null && Value[0][3] != "")
@@ -2869,13 +2913,13 @@ namespace main.contents
                     Program.UTIL.textBox_doubleComa(Vs_textBox, true, 3);
                 }
             }
-
-            Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "번호", "번호 = '" + ID + "'");
+            //배관정보 로드
+            Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "번호", "번호 = '" + ID + "' And 설비유형 = '급탕'");
             if (Value.Length > 0)
             {
                 Pipe_dataGridView.Visible = true;
                 Pipe_panel.Visible = true;
-                Create_Pipe_Table();
+                Create_Pipe_Table(Pipe_dataGridView);
             }
             else
             {
@@ -2883,13 +2927,13 @@ namespace main.contents
                 {
                     Pipe_dataGridView.Visible = true;
                     Pipe_panel.Visible = true;
-                    Create_Pipe_Table();
+                    Create_Pipe_Table(Pipe_dataGridView);
                 }
                 else if (StorageUse != "" && StorageUse != null && StorageUse != "축열탱크 없음")
                 {
                     Pipe_dataGridView.Visible = true;
                     Pipe_panel.Visible = true;
-                    Create_Pipe_Table();
+                    Create_Pipe_Table(Pipe_dataGridView);
                 }
                 else
                 {
@@ -2898,7 +2942,6 @@ namespace main.contents
                 }
             }
         }
-
         #endregion
 
         #region 리셋 
@@ -2940,58 +2983,93 @@ namespace main.contents
 
             if (result == DialogResult.OK)
             {
-                Create_Pipe_Table();
+                Create_Pipe_Table(Pipe_dataGridView);
             }
         }
-        private void Create_Pipe_Table()
+        private void Create_Pipe_Table(DataGridView dgv)
         {
-            Pipe_dataGridView.Columns.Clear();
-            Pipe_dataGridView.Rows.Clear();
-            new StackedHeaderDecorator(Pipe_dataGridView, DataGridViewAutoSizeColumnsMode.Fill);
+            dgv.Columns.Clear();
+            dgv.Rows.Clear();
+            new StackedHeaderDecorator(dgv, DataGridViewAutoSizeColumnsMode.Fill);
 
-            Pipe_dataGridView.Columns.Add("A0", "구분"); //주배관, 수직배관, 분기관
-            Pipe_dataGridView.Columns.Add("A1", "길이[m]"); //위에서 직접입력 또는 표준값 적용하면 작성되도록 이벤트 발생
-            Pipe_dataGridView.Columns.Add("A2", "배관외경[mm]");//위에서 직접입력 또는 표준값 적용하면 작성되도록 이벤트 발생
-            Pipe_dataGridView.Columns.Add("A3", "단열재"); //선택툴로 이동됨
-            Pipe_dataGridView.Columns.Add("A4", "열전도율[W/m∙K]");
-            Pipe_dataGridView.Columns.Add("A5", "단열재 두께[mm]");
-            Pipe_dataGridView.Columns.Add("A6", "배관선형열관류율[W/m∙K]");
+            dgv.Columns.Add("A0", "구분"); //주배관, 수직배관, 분기관
+            dgv.Columns.Add("A1", "길이[m]"); //위에서 직접입력 또는 표준값 적용하면 작성되도록 이벤트 발생
+            dgv.Columns.Add("A2", "배관외경[mm]");//위에서 직접입력 또는 표준값 적용하면 작성되도록 이벤트 발생
+            dgv.Columns.Add("A3", "단열재"); //선택툴로 이동됨
+            dgv.Columns.Add("A4", "열전도율[W/m∙K]");
+            dgv.Columns.Add("A5", "단열재 두께[mm]");
+            dgv.Columns.Add("A6", "배관선형열관류율[W/m∙K]");
 
-            Pipe_dataGridView.Columns[0].Width = 60;
-            Pipe_dataGridView.Columns[1].Width = 100;
-            Pipe_dataGridView.Columns[2].Width = 100;
-            Pipe_dataGridView.Columns[3].Width = 100;
-            Pipe_dataGridView.Columns[4].Width = 100;
-            Pipe_dataGridView.Columns[5].Width = 100;
-            Pipe_dataGridView.Columns[6].Width = 160;
+            dgv.Columns[0].Width = 60;
+            dgv.Columns[1].Width = 100;
+            dgv.Columns[2].Width = 100;
+            dgv.Columns[3].Width = 100;
+            dgv.Columns[4].Width = 100;
+            dgv.Columns[5].Width = 100;
+            dgv.Columns[6].Width = 160;
 
-            Pipe_dataGridView.ReadOnly = false;
+            dgv.ReadOnly = false;
 
-            Load_Pipe_Table();
+            if (dgv == Pipe_dataGridView)
+            {
+                Load_Pipe_Table("급탕"); //type 급탕저장,급탕
+            }
+            else if (dgv == SPipe_dataGridView)
+            {
+                Load_Pipe_Table("급탕저장");
+            }
         }
         //배관길이 표 로드
-        private void Load_Pipe_Table()
+        private void Load_Pipe_Table(string type)
         {
-            Pipe_dataGridView.Rows.Clear();
-            string[][] User_Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "번호,단열재,열전도율,적용방법", "번호 ='" + Num + "'");
-            if (User_Value.Length > 0)
+            if (type == "급탕")
             {
-                if (User_Value[0][1] != null && User_Value[0][1] != "")
+                Pipe_dataGridView.Rows.Clear();
+                string[][] User_Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "번호,단열재,열전도율,적용방법", "번호 ='" + Num + "' And 설비유형 ='" + type + "'");
+                if (User_Value.Length > 0)
                 {
-                    PipeIns = User_Value[0][1].ToString();
-                    PipeIns_textBox.Text = PipeIns;
+                    if (User_Value[0][1] != null && User_Value[0][1] != "")
+                    {
+                        PipeIns = User_Value[0][1].ToString();
+                        PipeIns_textBox.Text = PipeIns;
+                    }
+                    if (User_Value[0][2] != null && User_Value[0][2] != "")
+                    {
+                        PipeIns_Ramda = Program.UTIL.ToDoubleOrZero(User_Value[0][2].ToString());
+                        PipeIns_Ramda_textBox.Text = User_Value[0][2].ToString();
+                    }
+                    if (User_Value[0][3] != null && User_Value[0][3] != "")
+                    {
+                        PipeD_SelectMode = User_Value[0][3].ToString();
+                        PipeD_ComboBox.SelectedIndexChanged -= PipeD_ComboBox_SelectedIndexChanged;
+                        PipeD_ComboBox.Text = PipeD_SelectMode;
+                        PipeD_ComboBox.SelectedIndexChanged += PipeD_ComboBox_SelectedIndexChanged;
+                    }
                 }
-                if (User_Value[0][2] != null && User_Value[0][2] != "")
+            }
+            else if (type == "급탕저장")
+            {
+                SPipe_dataGridView.Rows.Clear();
+                string[][] User_Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "번호,단열재,열전도율,적용방법", "번호 ='" + Num + "' And 설비유형 = '" + type + "'");
+                if (User_Value.Length > 0)
                 {
-                    PipeIns_Ramda = Program.UTIL.ToDoubleOrZero(User_Value[0][2].ToString());
-                    PipeIns_Ramda_textBox.Text = User_Value[0][2].ToString();
-                }
-                if (User_Value[0][3] != null && User_Value[0][3] != "")
-                {
-                    PipeD_SelectMode = User_Value[0][3].ToString();
-                    PipeD_ComboBox.SelectedIndexChanged -= PipeD_ComboBox_SelectedIndexChanged;
-                    PipeD_ComboBox.Text = PipeD_SelectMode;
-                    PipeD_ComboBox.SelectedIndexChanged += PipeD_ComboBox_SelectedIndexChanged;
+                    if (User_Value[0][1] != null && User_Value[0][1] != "")
+                    {
+                        SPipeIns = User_Value[0][1].ToString();
+                        SPipeIns_textBox.Text = SPipeIns;
+                    }
+                    if (User_Value[0][2] != null && User_Value[0][2] != "")
+                    {
+                        SPipeIns_Ramda = Program.UTIL.ToDoubleOrZero(User_Value[0][2].ToString());
+                        SPipeIns_Ramda_textBox.Text = User_Value[0][2].ToString();
+                    }
+                    if (User_Value[0][3] != null && User_Value[0][3] != "")
+                    {
+                        SPipeD_SelectMode = User_Value[0][3].ToString();
+                        SPipeInsD_ComboBox.SelectedIndexChanged -= SPipeInsD_ComboBox_SelectedIndexChanged;
+                        SPipeInsD_ComboBox.Text = SPipeD_SelectMode;
+                        SPipeInsD_ComboBox.SelectedIndexChanged += SPipeInsD_ComboBox_SelectedIndexChanged;
+                    }
                 }
             }
             string 배관유형;
@@ -3000,13 +3078,22 @@ namespace main.contents
                 if (k == 0) 배관유형 = "주배관";
                 else if (k == 1) 배관유형 = "수직배관";
                 else 배관유형 = "분기관";
-                Pipe_dataGridView.Rows.Add();
-                User_Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "배관유형,배관길이,배관외경,단열재,열전도율,단열두께,선형열관류율", "번호 ='" + Num + "' And 배관유형='" + 배관유형 + "'");
-                if (User_Value.Length > 0)
+
+                string[][] Value = Program.DB.getValue(DB.type.ProjDB, "Distribution_Form", "배관유형,배관길이,배관외경,단열재,열전도율,단열두께", "번호 ='" + Num + "' And 배관유형='" + 배관유형 + "' And 설비유형 = '"+type+"'");
+                if (Value.Length > 0 && type == "급탕")
                 {
-                    for (int i = 0; i < 7; i++)
+                    Pipe_dataGridView.Rows.Add();
+                    for (int i = 0; i < 6; i++)
                     {
-                        Pipe_dataGridView.Rows[k].Cells[i].Value = User_Value[0][i].ToString();
+                        Pipe_dataGridView.Rows[k].Cells[i].Value = Value[0][i].ToString();
+                    }
+                }
+                else if (Value.Length > 0 && type == "급탕저장")
+                {
+                    SPipe_dataGridView.Rows.Add();
+                    for (int i = 0; i < 6; i++)
+                    {
+                        SPipe_dataGridView.Rows[k].Cells[i].Value = Value[0][i].ToString();
                     }
                 }
             }
@@ -3063,7 +3150,7 @@ namespace main.contents
                 return;
             }
 
-            if(Num != "" && Num != null)
+            if (Num != "" && Num != null)
             {
                 string[] 항목 = new string[7];
                 foreach (DataGridViewRow selectrow in Pipe_dataGridView.Rows)
@@ -3076,7 +3163,6 @@ namespace main.contents
                             "'" + Num + "','급탕','" + 항목[0] + "', '" + 항목[1] + "','" + 항목[2] + "', '" + 항목[3] + "', '" + 항목[4] + "', '" + 항목[5] + "','" + 항목[6] + "','" + PipeD_SelectMode + "'", "번호,배관유형");
                 }
             }
-            
         }
         private string GetCellValueOrNull(object value)
         {
@@ -3096,7 +3182,6 @@ namespace main.contents
                 DialogResult result = PD.ShowDialog();
                 if (result == DialogResult.OK)
                 {
-
                     tempDiffer = PD._tempDiffer;
                     ceNumber = PD._ceNumber;
 
@@ -3118,10 +3203,7 @@ namespace main.contents
                 Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕','수직배관', '" + null + "','" + PipeIns + "','" + PipeIns_Ramda_textBox.Text + "','" + PipeD_SelectMode + "'", "번호,배관유형");
                 Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕','분기관', '" + null + "','" + PipeIns + "','" + PipeIns_Ramda_textBox.Text + "','" + PipeD_SelectMode + "'", "번호,배관유형");
             }
-
-            
-            Load_Pipe_Table();
-
+            Load_Pipe_Table("급탕");
         }
         private void Pipe_dataGridView_CellValueChanged_1(object sender, DataGridViewCellEventArgs e)
         {
@@ -3169,10 +3251,166 @@ namespace main.contents
                 else 배관유형 = "분기관";
                 Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,단열재,열전도율", "'" + Num + "','급탕','" + 배관유형 + "','" + PipeIns + "', '" + InsDB_form.Select[4] + "'", "번호,배관유형");
             }
-            
-            Create_Pipe_Table();
+
+            Create_Pipe_Table(Pipe_dataGridView);
         }
+        private void SPipeInsD_ComboBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            double tempDiffer, ceNumber; //냉수 온도차와 공급설비 개수
+            string Lv_pipe, Ls_pipe, La_pipe;
+            SPipeD_SelectMode = SPipeInsD_ComboBox.SelectedItem.ToString();
+            if (SPipeD_SelectMode == "표준")
+            {
+                tempDiffer = 5;
+                ceNumber = 1;
+
+                double lvWW = Qw_max / (0.001163 * tempDiffer);
+                double laWW = Qw_max / (0.001163 * tempDiffer) / ceNumber;
+
+                Lv_pipe = GetPipeOuterDiameter(lvWW, "주배관").ToString();
+                Ls_pipe = Lv_pipe;
+                La_pipe = Math.Min(GetPipeOuterDiameter(laWW, "분기관"), GetPipeOuterDiameter(lvWW, "주배관")).ToString();
+
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','주배관', '" + Lv_pipe + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','수직배관', '" + Ls_pipe + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','분기관', '" + La_pipe + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+
+            }
+            else if (SPipeD_SelectMode == "직접")
+            {
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','주배관', '" + null + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','수직배관', '" + null + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관외경,단열재,열전도율,적용방법", "'" + Num + "','급탕저장','분기관', '" + null + "','" + SPipeIns + "','" + SPipeIns_Ramda_textBox.Text + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+            }
+            Load_Pipe_Table("급탕저장");
+        }
+        private void SPipe_dataGridView_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex >= 0)
+            {
+                try
+                {
+                    if (e.ColumnIndex == 5 || e.ColumnIndex == 2 || e.ColumnIndex == 4)
+                    {
+                        if (double.TryParse(SPipe_dataGridView.Rows[e.RowIndex].Cells[2].Value?.ToString(), out double di) &&
+                            double.TryParse(SPipe_dataGridView.Rows[e.RowIndex].Cells[4].Value?.ToString(), out double lamda) &&
+                            double.TryParse(SPipe_dataGridView.Rows[e.RowIndex].Cells[5].Value?.ToString(), out double da))
+                        {
+                            double _di = di / 1000;
+                            double _da = 2 * (da / 1000) + _di;
+                            double term1 = (1.0 / (2.0 * lamda)) * Math.Log(_da / _di);
+                            double term2 = 1.0 / (8 * _da);
+                            SPipe_dataGridView.Rows[e.RowIndex].Cells[6].Value = (Math.PI / (term1 + term2)).ToString("0.000");
+                        }
+                        else SPipe_dataGridView.Rows[e.RowIndex].Cells[6].Value = "";
+                    }
+                }
+                catch { }
+            }
+        }
+        private void SPipe_Save()
+        {
+            bool hasPipeData = false;
+            for (int i = 0; i < SPipe_dataGridView.Rows.Count; i++)
+            {
+                if (!SPipe_dataGridView.Rows[i].IsNewRow && !string.IsNullOrWhiteSpace(SPipe_dataGridView.Rows[i].Cells[0].Value?.ToString()))
+                {
+                    hasPipeData = true;
+                    break;
+                }
+            }
+            if (!hasPipeData) { return; }
+            if (!string.IsNullOrWhiteSpace(SPipeInsD_ComboBox.Text))
+            {
+                SPipeD_SelectMode = SPipeInsD_ComboBox.Text;
+            }
+            else
+            {
+                MessageBox.Show("배관외경 계산 유형을 선택해 주세요");
+                return;
+            }
+            if (Num != "" && Num != null)
+            {
+                Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
+                string[] 항목 = new string[7];
+                foreach (DataGridViewRow selectrow in SPipe_dataGridView.Rows)
+                {
+                    for (int i = 0; i < 7; i++)
+                    {
+                        항목[i] = GetCellValueOrNull(selectrow.Cells[i].Value);
+                    }
+                    Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,배관길이,배관외경,단열재,열전도율,단열두께,선형열관류율,적용방법",
+                            "'" + Num + "','급탕저장','" + 항목[0] + "', '" + 항목[1] + "','" + 항목[2] + "', '" + 항목[3] + "', '" + 항목[4] + "', '" + 항목[5] + "','" + 항목[6] + "','" + SPipeD_SelectMode + "'", "번호,설비유형,배관유형");
+                }
+            }
+        }
+        private ArrayList Split_(String nonSplit)
+        {
+            if (nonSplit != null)
+            {
+                if (nonSplit.Contains('+'))
+                {
+                    ArrayList split = new ArrayList();
+
+                    string[] token = nonSplit.Split('+');
+                    split.Clear();
+                    foreach (var item in token)
+                    {
+                        split.Add(item.ToString());
+                    }
+                    return split;
+                }
+                else
+                {
+                    ArrayList split = new ArrayList();
+
+                    split.Clear();
+                    split.Add(nonSplit);
+                    return split;
+                }
+            }
+            else { return null; }
+
+        }
+
         #endregion
 
+        private void SPipeIns_button_Click(object sender, EventArgs e)
+        {
+            SPipeIns_textBox.Text = null;
+            SPipeIns_Ramda_textBox.Text = null;
+            MaterialDB InsDB_form = new MaterialDB();
+            DialogResult result = InsDB_form.ShowDialog();
+            if (result == DialogResult.OK)
+            {
+                SPipeIns = InsDB_form.Select[1];
+                SPipeIns_Ramda = Program.UTIL.ToDoubleOrZero(InsDB_form.Select[4]);
+            }
+            SPipeIns_textBox.Text = SPipeIns;
+            SPipeIns_Ramda_textBox.Text = SPipeIns_Ramda.ToString("0.000");
+
+            string[] 배관유형 = new string[] { "주배관","수직배관","분기관" };
+            for (int k = 0; k < 3; k++)
+            {
+                Program.DB.setValue(DB.type.ProjDB, "Distribution_Form", "번호,설비유형,배관유형,단열재,열전도율", "'" + Num + "','급탕저장','" + 배관유형[k] + "','" + SPipeIns + "', '" + SPipeIns_Ramda.ToString("0.000") + "'", "번호,설비유형,배관유형");
+            }
+            Create_Pipe_Table(SPipe_dataGridView);
+        }
+
+        private void SPipe_Length_button_Click(object sender, EventArgs e)
+        {
+            if (SPipeIns_textBox.Text == null || SPipeIns_textBox.Text == "")
+            {
+                MessageBox.Show("배관 단열재를 먼저 선택해 주세요");
+                return;
+            }
+            Pipe_Length PL = new Pipe_Length(Num, "급탕저장", hasBuiltInPump: PumpUse == "설비내장_유량밸런스적용" || PumpUse == "설비내장_유량밸런스미적용");
+            DialogResult result = PL.ShowDialog();
+
+            if (result == DialogResult.OK)
+            {
+                Create_Pipe_Table(SPipe_dataGridView);
+            }
+        }
     }
 }

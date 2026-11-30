@@ -55,7 +55,7 @@ namespace main.subcontents.DHWSystem
             Pump_dataGridView.Columns.Add("A4", "효율.A[%]");
             Pump_dataGridView.Columns.Add("A5", "효율.B.[%]");
             Pump_dataGridView.Columns.Add("A6", " .유량.[CMH]");
-            Pump_dataGridView.Columns.Add("A7", " .동력.[kW]");
+            Pump_dataGridView.Columns.Add("A7", " .동력.[W]");
             Pump_dataGridView.Columns.Add("A8", " .양정.[m]");
             Pump_dataGridView.Columns[4].Visible = false;
             Pump_dataGridView.Columns[5].Visible = false;

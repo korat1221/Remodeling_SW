@@ -483,7 +483,7 @@ namespace main.contents.Result
                 "{type:\"bar\",barPercentage:0.4,label:\"에너지요구량 [kWh]\",data:" + chart_nd[i] + ",borderColor:\"#A9D18E\",backgroundColor:\"#A9D18E\",dash:false}," +
                 "{type:\"bar\",barPercentage:0.4,label:\"분배열손실 [kWh]\",data:" + chart_d[i] + ",borderColor:\"#FFD966\",backgroundColor:\"#FFD966\",dash:false}," +
                 "{type:\"bar\",barPercentage:0.4,label:\"저장열손실 [kWh]\",data:" + chart_s[i] + ",borderColor:\"#9DC3E6\",backgroundColor:\"#9DC3E6\",dash:false}," +
-                "{type:\"bar\",barPercentage:0.4,label:\"생산열손실 [kWh]\",data:" + chart_g[i] + ",borderColor:\"#FFD966\",backgroundColor:\"#FFD966\",dash:false}," +
+                "{type:\"bar\",barPercentage:0.4,label:\"생산열손실 [kWh]\",data:" + chart_g[i] + ",borderColor:\"##B4A7D6\",backgroundColor:\"##B4A7D6\",dash:false}," +
                 "{type:\"line\",yAxisID: 'y',label:\"에너지소요량 [kWh]\",data:" + chart_f[i] + ",borderColor:\"#ED7D31\",backgroundColor:\"#ED7D31\",dash:false, tension: 0.4}," +
                 "],max:" + max.ToString() + ",step:100,legend:true,stacked:true}";
             }
@@ -498,12 +498,17 @@ namespace main.contents.Result
         private List<object> BuildDhwImageLayers(string num)
         {
             List<object> layers = new List<object>();
+            ArrayList StorageInfo = new ArrayList();
             string[][] form = Program.DB.getValue(DB.type.ProjDB, "DHWSystem_Form",
                 "복합설비유무,주요설비,보조설비1,펌프유무,축열유무,축열펌프유무,히트펌프번호",
                 "번호 = '" + num + "'");
             if (form.Length == 0)
             {
                 return layers;
+            }
+            if (form.Length > 0)
+            {
+                StorageInfo = Split_(form[0][4].ToString());
             }
 
             string SqlValue(string value)
@@ -573,7 +578,7 @@ namespace main.contents.Result
             string mainSystem = form[0][1];
             string subSystem = form[0][2];
             string pumpUse = form[0][3];
-            string storageUse = form[0][4];
+            string storageUse = StorageInfo[0].ToString();
             string storagePumpUse = form[0][5];
             string heatPumpNumbers = form[0][6];
             bool hasStorage = storageUse == "축열탱크 있음";
@@ -594,7 +599,7 @@ namespace main.contents.Result
             {
                 AddDbImage("항목유형 = '저장설비' And 설치유형 = '신규'", 490, 80, 125, 170);
             }
-            if (storagePumpUse == "축열펌프 있음")
+            if (storagePumpUse == "장비일람표"|| storagePumpUse =="표준값")
             {
                 AddDbImage("항목유형 = '분배설비' And 설비유형 = '펌프'", 470, 148, 22, 38);
             }
