@@ -334,7 +334,7 @@ namespace main.contents
 
             if (e.ColumnIndex == 4 && PV_dataGridView.Rows[e.RowIndex].Cells[4].Value != null)
             {
-                int _slope = Convert.ToInt32(PV_dataGridView.Rows[e.RowIndex].Cells[4].Value.ToString());
+                double _slope = Program.UTIL.ToDoubleOrZero(PV_dataGridView.Rows[e.RowIndex].Cells[4].Value); //기울기는 소수 입력 가능 (예: 경사 35% = 19.3°)
                 slope = PV_dataGridView.Rows[e.RowIndex].Cells[4].Value.ToString() + "˚";
                 string slopeType;
                 if (_slope <= 15) slopeType = "0";

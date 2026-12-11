@@ -54,9 +54,10 @@ namespace main
             string[][] PVformdata = Program.DB.getValue(ProjNum, "PV_Form", "방위,기울기,fperf,인버터효율,지형물거리,지형물높이,어레이높이,계통유형,면적,용량,배터리번호", "번호='" + Num +"'");
 
             string orientationType, slopeType;
-            int orientation, slope;
-            orientation = (int)Math.Round(Convert.ToInt32(PVformdata[0][1].ToString()) / 45.0) * 45;
-            slope = Convert.ToInt32(PVformdata[0][1].ToString());
+            int orientation;
+            double slope;
+            orientation = (int)Math.Round(Program.UTIL.ToDoubleOrZero(PVformdata[0][0]) / 45.0) * 45; //방위 칸([0][0])으로 8방위 구분
+            slope = Program.UTIL.ToDoubleOrZero(PVformdata[0][1]); //기울기는 소수 입력 가능
 
             if (orientation == 180) orientation = -180;
             switch (orientation)
@@ -64,7 +65,7 @@ namespace main
                 case 0: orientationType = "남"; break;
                 case 45:  orientationType = "남동"; break;
                 case 90:  orientationType= "동";break;
-                case 135:  orientationType= "남서";break;
+                case 135:  orientationType= "북동";break;
                 case -180:  orientationType="북";break;
                 case -135:  orientationType= "북서";break;
                 case -90:  orientationType= "서";break;
