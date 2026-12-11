@@ -384,15 +384,17 @@ namespace main.contents
             // Pj_textbox
             // 
             Pj_textbox.BackColor = Color.White;
-            Pj_textbox.BorderStyle = BorderStyle.None;
-            Pj_textbox.Enabled = false;
+            Pj_textbox.BorderStyle = BorderStyle.FixedSingle;
             Pj_textbox.Font = new Font("나눔바른고딕", 9.75F);
-            Pj_textbox.ForeColor = SystemColors.ControlDark;
-            Pj_textbox.Location = new Point(712, 73);
+            Pj_textbox.ForeColor = SystemColors.ControlText;
+            Pj_textbox.Location = new Point(712, 69);
             Pj_textbox.Name = "Pj_textbox";
-            Pj_textbox.Size = new Size(120, 15);
+            Pj_textbox.Size = new Size(120, 22);
             Pj_textbox.TabIndex = 91;
             Pj_textbox.TextAlign = HorizontalAlignment.Center;
+            Pj_textbox.TextChanged += Pj_textbox_TextChanged;
+            Pj_textbox.Enter += Pj_textbox_Enter;
+            Pj_textbox.Leave += Pj_textbox_Leave;
             // 
             // FL_textBox
             // 

@@ -134,8 +134,6 @@ namespace main.contents
         }
         private void LightDB_button_Click(object sender, EventArgs e)
         {
-            LightType = null;
-            Pj_textbox.Text = "0.00";
             LightingDB lightingdb_form = new LightingDB();
             DialogResult result = lightingdb_form.ShowDialog();
             if (result == DialogResult.OK)
@@ -163,14 +161,14 @@ namespace main.contents
                     U_LightFi = Program.UTIL.ToDoubleOrZero(lightingdb_form.Select_Light[6]);
                     U_LightPi = Program.UTIL.ToDoubleOrZero(lightingdb_form.Select_Light[7]);
                 }
+                LightInfo();
+                Match_Pjlx();
+                Calc_Pj();
+                Calc_Fo();
+                Calc_Fc();
+                Pci_Value();
+                Calc_AD();
             }
-            LightInfo();
-            Match_Pjlx();
-            Calc_Pj();
-            Calc_Fo();
-            Calc_Fc();
-            Pci_Value();
-            Calc_AD();
         }
 
 
@@ -445,8 +443,32 @@ namespace main.contents
             }
             else
             {
-                Pj_textbox.Text = "0.00";
+                Pj = 0;
+                Pn = 0;
+                Pj_textbox.Text = Pj.ToString() + " W/m" + Program.UTIL.Subscript(2, true);
+                Program.UTIL.textBox_doubleComa(Pj_textbox, true, 2);
             }
+        }
+
+        // 조명밀도 직접입력: 클릭하면 숫자만 남기고, 나가면 단위를 다시 붙인다.
+        private void Pj_textbox_Enter(object sender, EventArgs e)
+        {
+            Pj_textbox.Text = Pj.ToString();
+            Program.UTIL.textBox_doubleComa(Pj_textbox, true, 2);
+        }
+        // 사용자가 타이핑한 경우(Modified)만 값을 읽는다. 코드에서 Text를 넣을 때는 Modified가 false라서 계산값이 반올림되지 않는다.
+        private void Pj_textbox_TextChanged(object sender, EventArgs e)
+        {
+            if (Pj_textbox.Modified)
+            {
+                Pj = Program.UTIL.ToDoubleOrZero(Pj_textbox.Text);
+                Pn = Pj * A;
+            }
+        }
+        private void Pj_textbox_Leave(object sender, EventArgs e)
+        {
+            Pj_textbox.Text = Pj.ToString() + " W/m" + Program.UTIL.Subscript(2, true);
+            Program.UTIL.textBox_doubleComa(Pj_textbox, true, 2);
         }
 
         //대기전력 값 
@@ -1076,19 +1098,22 @@ namespace main.contents
                 Renew_checkBox.Checked.ToString() + "','" +
                 bd + "','" + ad + "','" + AD + "','" + unAD + "','" + missingItems + "','"+RoomIndex+"'", "번호");
 
-            if (LightNumber.Contains("LP"))
+            if (LightNumber != null) //조명종류를 고르지 않은 존은 광속·소비전력 저장을 건너뜀
             {
-                Program.DB.setValue(DB.type.ProjDB, "ZoneLighting_form", "번호,표준광속, 표준소비전력",
-                "'" + Num_textBox.Text + "','" +
-                D_LightFi + "','" + D_LightPi
-                 + "'", "번호");
-            }
-            else
-            {
-                Program.DB.setValue(DB.type.ProjDB, "ZoneLighting_form", "번호,사용자광속, 사용자소비전력",
-                "'" + Num_textBox.Text + "','" +
-                U_LightFi.ToString() + "','" + U_LightPi.ToString()
-              + "'", "번호");
+                if (LightNumber.Contains("LP"))
+                {
+                    Program.DB.setValue(DB.type.ProjDB, "ZoneLighting_form", "번호,표준광속, 표준소비전력",
+                    "'" + Num_textBox.Text + "','" +
+                    D_LightFi + "','" + D_LightPi
+                     + "'", "번호");
+                }
+                else
+                {
+                    Program.DB.setValue(DB.type.ProjDB, "ZoneLighting_form", "번호,사용자광속, 사용자소비전력",
+                    "'" + Num_textBox.Text + "','" +
+                    U_LightFi.ToString() + "','" + U_LightPi.ToString()
+                  + "'", "번호");
+                }
             }
 
             if (FacadeButton.Checked == true || RoofButton.Checked == true)
@@ -1357,9 +1382,11 @@ namespace main.contents
                     L6_textBox.Text = Load[0][10];
                 }
 
-                Pn = Program.UTIL.ToDoubleOrZero(Load[0][11]);
+                Pn = Pj * A; //조명예상전력은 저장값 대신 현재 순바닥면적으로 다시 계산 (면적이 바뀌면 옛 값이 남음)
                 LightInstallHeight = Program.UTIL.ToDoubleOrZero(Load[0][12]); //조명설치높이 반영함
+                lightHeight_textBox.TextChanged -= lightHeight_textBox_TextChanged; //저장된 조명밀도가 재계산으로 덮이지 않게
                 lightHeight_textBox.Text = LightInstallHeight.ToString();
+                lightHeight_textBox.TextChanged += lightHeight_textBox_TextChanged;
                 string[][] Img = Program.DB.getValue(DB.type.BaseDB_Lighting, "조명_램프분류이미지", "이미지", "조명분류 = '" + Method + "'");
                 if (Img.Length > 0)
                 {
