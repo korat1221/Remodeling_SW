@@ -1137,7 +1137,7 @@ namespace main
             {
                 for (int n = 0; n < ahu1.SelectZone_split.Count; n++)
                 {
-                    string[][] ZoneValue = Program.DB.getValue(ProjNum, "ZoneGeneral_form", "용도프로필,이용일환기량,순바닥면적,공조시간,주이용일,냉방습도,난방습도", "존번호='" + ahu1.SelectZone_split[n] + "'");
+                    string[][] ZoneValue = Program.DB.getValue(ProjNum, "ZoneGeneral_form", "용도프로필,이용일환기량,순바닥면적,공조시간,냉방습도,난방습도", "존번호='" + ahu1.SelectZone_split[n] + "'");
                     if (ZoneValue.Length > 0)
                     {
                         ahu1.Vmin_tot += Program.UTIL.ToDoubleOrZero(ZoneValue[0][1]);
@@ -1146,12 +1146,12 @@ namespace main
                         ahu1.Qh_a_tot += zone.Qb_a[0];
                         ahu1.Qc_a_tot += zone.Qb_a[1];
 
-                        string[][] HumidC = Program.DB.getValue(DB.type.BaseDB_HCneed, "습도설정", "냉방설정습도", "등급='" + ZoneValue[0][5] + "'");
+                        string[][] HumidC = Program.DB.getValue(DB.type.BaseDB_HCneed, "습도설정", "냉방설정습도", "등급='" + ZoneValue[0][4] + "'");
                         if (HumidC.Length > 0)
                         {
                             ahu1.X_i_max += Program.UTIL.ToDoubleOrZero(HumidC[0][0]) / 1000 * zone.Qb_a[1];
                         }
-                        string[][] HumidH = Program.DB.getValue(DB.type.BaseDB_HCneed, "습도설정", "난방설정습도", "등급='" + ZoneValue[0][6] + "'");
+                        string[][] HumidH = Program.DB.getValue(DB.type.BaseDB_HCneed, "습도설정", "난방설정습도", "등급='" + ZoneValue[0][5] + "'");
                         if (HumidH.Length > 0)
                         {
                             ahu1.X_i_min += Program.UTIL.ToDoubleOrZero(HumidH[0][0]) / 1000 * zone.Qb_a[0];
@@ -1160,17 +1160,8 @@ namespace main
                         ahu1.tvmech_avg[1] += Program.UTIL.ToDoubleOrZero(ZoneValue[0][3]) * zone.Qb_a[1];
                         for (int mth = 0; mth < 12; mth++)
                         {
-                            string[][] ValueK;
-                            if (ZoneValue[0][4] != "5.5")
-                            {
-                                ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월='" + (mth + 1) + "월' AND 주간일수 ='주 " + ZoneValue[0][4] + ".0 일 근무'");
-                            }
-                            else { ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월='" + (mth + 1) + "월' AND 주간일수 ='주 5.5 일 근무'"); }
-                            if (ValueK.Length > 0)
-                            {
-                                ahu1.dvmechmth_avg[0, mth] += Program.UTIL.ToDoubleOrZero(ValueK[0][0]) * zone.Qb_a[0];
-                                ahu1.dvmechmth_avg[1, mth] += Program.UTIL.ToDoubleOrZero(ValueK[0][0]) * zone.Qb_a[1];
-                            }
+                            ahu1.dvmechmth_avg[0, mth] += zone.dwd_mth[mth] * zone.Qb_a[0];
+                            ahu1.dvmechmth_avg[1, mth] += zone.dwd_mth[mth] * zone.Qb_a[1];
                         }
 
                         string[][] Usage = Program.DB.getValue(DB.type.BaseDB_HCneed, "용도프로필", "난방설정온도,냉방설정온도,공조운전시부재율,공조냉방부분운전계수", "용도명='" + ZoneValue[0][0] + "'");
@@ -1522,7 +1513,6 @@ namespace main
 
             Qwb_mth = new double[DHW1.SelectZone_split.Count, 12];
             Qwb_a = new double[DHW1.SelectZone_split.Count];
-            double[] dop_a = new double[DHW1.SelectZone_split.Count];
             for (int n = 0; n < DHW1.SelectZone_split.Count; n++)
             {
                 Zone zone = null; double Qwb_day = 0;
@@ -1534,11 +1524,7 @@ namespace main
                 {
                     for (int mth = 0; mth < 12; mth++)
                     {
-                        dop_a[n] += zone.dwd_mth[mth];
-                    }
-                    for (int mth = 0; mth < 12; mth++)
-                    {
-                        Qwb_mth[n, mth] = Qwb_day * dop_a[n] * DHW1.dmth[mth] / 365 * (-0.02 * DHW1.theta_e[mth] + 1.25);
+                        Qwb_mth[n, mth] = Qwb_day * zone.dwd_mth[mth];
                         Qwb_a[n] += Qwb_mth[n, mth]; //연간 요구량
                     }
                 }

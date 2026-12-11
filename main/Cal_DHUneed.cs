@@ -61,8 +61,6 @@ namespace main
             string[][] IncomingZV = null;
             double incomingZ = 0;
             double V = 0;
-            string 주이용일 = "";
-            string[][] ValueK = null;
 
             ZoneG = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form",
                 "냉방습도,난방습도,순바닥면적,천장고,재실밀도,시작시간,종료시간,환기유무,환기방식,비이용일환기량,이용일환기량,선택열회수기,주이용일,냉난방시간,사용시간",
@@ -143,11 +141,9 @@ namespace main
 
             n50 = zoneRef.n50;
 
-            주이용일 = ZoneG[0][12];
             for (int mth = 0; mth < 12; mth++)
             {
-                ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월='" + (mth + 1) + "월' AND 주간일수 ='주 " + 주이용일 + ".0 일 근무'");
-                if (ValueK.Length > 0) { dwd_mth[mth] = Program.UTIL.ToDoubleOrZero(ValueK[0][0]); }
+                dwd_mth[mth] = zoneRef.dwd_mth[mth];
             }
         }
 

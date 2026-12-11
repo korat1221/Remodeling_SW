@@ -182,7 +182,7 @@ namespace main.contents
                 double Qmax_w = 0;
                 for (int a = 0; a < ZoneValue.Length; a++)
                 {
-                    string[][] Usage = Program.DB.getValue(DB.type.BaseDB_HCneed, "용도프로필", "급탕시간당비율", "용도명 = '" + ZoneValue[0][1] + "'");
+                    string[][] Usage = Program.DB.getValue(DB.type.BaseDB_HCneed, "용도프로필", "급탕시간당비율", "용도명 = '" + ZoneValue[a][1] + "'");
                     if (Usage.Length > 0)
                     {
                         if (ZoneValue[a][0] != "" && Usage[0][0] != "")

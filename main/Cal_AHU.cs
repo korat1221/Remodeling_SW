@@ -224,13 +224,17 @@ namespace main
             double saSum = 0, eaSum = 0;
             for (int n = 0; n < SelectZone_split.Count; n++)
             {
+                Zone zone = Program.CALC.getZone(SelectZone_split[n].ToString());
                 string[][] Value = Program.DB.getValue(ProjNum, "AHUZoneVent_Form", "급기량,배기량", "설비 = '" + AHUNum + "' And 존 = '" + SelectZone_split[n] + "'");
                 if (Value.Length > 0)
                 {
-                    saSum += Program.UTIL.ToDoubleOrZero(Value[0][0]);
-                    eaSum += Program.UTIL.ToDoubleOrZero(Value[0][1]);
+
+                    saSum +=  Program.UTIL.ToDoubleOrZero(Value[0][0]);
+                    eaSum +=  Program.UTIL.ToDoubleOrZero(Value[0][1]);
                 }
             }
+
+
             Volume_SA_ztot = saSum;
             Volume_RA_ztot = eaSum;
         }

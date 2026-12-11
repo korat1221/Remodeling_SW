@@ -26,7 +26,6 @@ namespace main.contents
         string dbform;
         double Foc; //ControlType에 따라 매칭값
         double Pci, Pj_lx; //매칭값
-        double dayofuse;
         static String Layer;
         //ㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡㅡ
         //선택해야하는 정보(save 되어야 함)
@@ -1233,9 +1232,6 @@ namespace main.contents
                 Program.UTIL.textBox_doubleComa(fc_textBox, true, 2);
 
                 lm_W = Program.UTIL.ToDoubleOrZero(Load[0][8]);
-
-                String[][] Value = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "주이용일", "존번호='" + ZoneNum + "'");
-                dayofuse = Program.UTIL.ToDoubleOrZero(Value[0][0]);
             }
 
             Load = Program.DB.getValue(DB.type.ProjDB, "ZoneLighting_form", "자연채광유형,주향,주창면적합,서브유형,이중외피유리,아트리움유리,파사드유리빛투과율,파사드너비,파사드길이,파사드높이,천창유리각,천창수평측면각,천창장변부길이,천창단변부길이,천창수평상부높이,차양",

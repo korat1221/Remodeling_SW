@@ -11,7 +11,7 @@ namespace main.contents
     {
         String ZoneNum; String SelectPreZone_nonsplit; ArrayList SelectPreZone_split = new ArrayList();
         String RoomControl = "일반", Ground, HCType, AHUType;
-        public double DHWneed_1p, DHWneed, UseTime, HCTime, AHUTime, PersonNum, Length, Depth, NetArea, CeilingHeight, NetVolume, VentilationRate, Volume_wd, Volume_we, AnnualUseDay, WeekUseDay;
+        public double DHWneed_area, DHWneed, UseTime, HCTime, AHUTime, PersonNum, Length, Depth, NetArea, CeilingHeight, NetVolume, VentilationRate, Volume_wd, Volume_we, AnnualUseDay, WeekUseDay;
         public double PersonIHG_1day, PersonIHG, PersonIHG_Low, PersonIHG_Medium, PersonIHG_High; //PersonIHG 단위 : W/m2
         public double EquipIHG_1day, EquipIHG, EquipIHG_Low, EquipIHG_Medium, EquipIHG_High, EquipIHG_Time; //EquipIHG 단위 : W/m2
         public double theta_i_h_set, theta_i_c_set, Em, VA, VA_we;
@@ -379,7 +379,27 @@ namespace main.contents
                 if (res.Length > 0)
                 {
                     WeekUseDay = Program.UTIL.ToDoubleOrZero(res[0][0].ToString());
-                    AnnualUseDay = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue2_BySelectComboBox(WeekUseDay_comboBox, "이용일수", "주간일수", "월='연간'", "이용일수"));
+                    Calc_AnnualUseDay();
+                }
+            }
+        }
+
+        //연간이용일수 = Σ min(용도프로필 월 사용일수 × 주간이용일수 / 기준주간사용일수, 월 일수)
+        private void Calc_AnnualUseDay()
+        {
+            DataRowView? Usage_item = Usage_comboBox.SelectedItem as DataRowView;
+            if (Usage_item != null && WeekUseDay > 0)
+            {
+                string[][] res = Program.DB.getValue(DB.type.BaseDB_HCneed, "용도프로필", "기준주간사용일수,사용일수1월,사용일수2월,사용일수3월,사용일수4월,사용일수5월,사용일수6월,사용일수7월,사용일수8월,사용일수9월,사용일수10월,사용일수11월,사용일수12월", "용도명 = '" + Usage_item.Row.ItemArray[0].ToString() + "'");
+                if (res.Length > 0)
+                {
+                    double[] dmth = new double[12] { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+                    double WeekUseDay_base = Program.UTIL.ToDoubleOrZero(res[0][0]);
+                    AnnualUseDay = 0;
+                    for (int mth = 0; mth < 12; mth++)
+                    {
+                        AnnualUseDay += Math.Min(Program.UTIL.ToDoubleOrZero(res[0][mth + 1]) * WeekUseDay / WeekUseDay_base, dmth[mth]);
+                    }
                     AnnualUseDay_textBox.Text = AnnualUseDay.ToString();
                     Program.UTIL.textBox_doubleComa(AnnualUseDay_textBox, true, 0);
                     AnnualUseDay_textBox.Text += " days";
@@ -403,7 +423,7 @@ namespace main.contents
             DataRowView? Usage_item = Usage_comboBox.SelectedItem as DataRowView;
             if (Usage_item != null)
             {
-                DHWneed_1p = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "급탕요구량"));
+                DHWneed_area = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "급탕요구량")); //Wh/(m2d)
                 OccupancyDensity_Low = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "재실밀도낮음"));
                 OccupancyDensity_Medium = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "재실밀도보통"));
                 OccupancyDensity_High = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "재실밀도높음"));
@@ -417,9 +437,16 @@ namespace main.contents
                 theta_i_h_set = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "난방설정온도"));
                 theta_i_c_set = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "냉방설정온도"));
                 Em = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "조도"));
-                VA = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "이용일최소외기도입량"));
-                VA_we = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "비이용일최소외기도입량"));
-                DHWneed_Cal(DHWneed_1p, PersonNum);
+                VA = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "필요외기도입량"));
+                //용도프로필을 고르면 사용 시작·종료시간, 주간이용일수를 용도프로필 값으로 다시 채움 (저장된 존은 LoadData에서 이 뒤에 저장값으로 덮어씀)
+                string[] StartTime_profile = Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "이용시작시간").Split(':');
+                StartTime_comboBox.SelectedItem = (Convert.ToInt32(StartTime_profile[0]) % 24).ToString("00") + ":" + StartTime_profile[1];
+                string[] EndTime_profile = Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "이용종료시간").Split(':');
+                EndTime_comboBox.SelectedItem = (Convert.ToInt32(EndTime_profile[0]) % 24).ToString("00") + ":" + EndTime_profile[1];
+                double WeekUseDay_base = Program.UTIL.ToDoubleOrZero(Program.UTIL.GetValue_BySelectComboBox(Usage_comboBox, "용도프로필", "용도명", "기준주간사용일수"));
+                WeekUseDay_comboBox.SelectedItem = "주 " + WeekUseDay_base.ToString("F1") + " 일 근무";
+                Calc_AnnualUseDay();
+                DHWneed_Cal(DHWneed_area, NetArea);
                 OccupancyDensity_Cal(PersonNum, NetArea);
                 PersonIHG_Cal(PersonIHG, UseTime);
                 EquipIHG_Cal(EquipIHG_Time);
@@ -498,7 +525,6 @@ namespace main.contents
             if (String.IsNullOrEmpty(PersonNum_textBox.Text) == false)
             {
                 PersonNum = Program.UTIL.textBox_doubleComa(PersonNum_textBox, false, 0);
-                DHWneed_Cal(DHWneed_1p, PersonNum);
                 OccupancyDensity_Cal(PersonNum, NetArea);
                 PersonIHG_Cal(PersonIHG, UseTime);
             }
@@ -510,6 +536,7 @@ namespace main.contents
             {
                 NetArea = 0;
             }
+            DHWneed_Cal(DHWneed_area, NetArea);
             OccupancyDensity_Cal(PersonNum, NetArea);
             PersonIHG_Cal(PersonIHG, UseTime);
             NetVolume = NetArea * CeilingHeight;
@@ -621,14 +648,22 @@ namespace main.contents
         }
 
         //용도프로필 선택에 따라 급탕 계산
-        private void DHWneed_Cal(double DHWneed_1p, double PersonNum)
+        private void DHWneed_Cal(double DHWneed_area, double Area)
         {
             DataRowView? item = Usage_comboBox.SelectedItem as DataRowView;
             if (item != null && item.Row.ItemArray.Length >= 3)
             {
-                if (String.IsNullOrEmpty(PersonNum_textBox.Text) == false)
+                if (Area > 0)
                 {
-                    DHWneed = DHWneed_1p * PersonNum;
+                    DHWneed = DHWneed_area * Area / 1000;
+                    if (item.Row.ItemArray[0].ToString() == "단독주택" || item.Row.ItemArray[0].ToString() == "공동주택")
+                    {
+                        string[][] res = Program.DB.getValue(DB.type.BaseDB_HCneed, "주거급탕요구량", "급탕요구량", "CAST(바닥면적초과 AS REAL) < " + Area + " AND (바닥면적이하 = '' OR CAST(바닥면적이하 AS REAL) >= " + Area + ")");
+                        if (res.Length > 0)
+                        {
+                            DHWneed = Program.UTIL.ToDoubleOrZero(res[0][0]) / 1000;
+                        }
+                    }
 
                     DHWneed_textBox.Text = DHWneed.ToString();
                     Program.UTIL.textBox_doubleComa(DHWneed_textBox, true, 1);
@@ -861,7 +896,7 @@ namespace main.contents
         {
             ZoneName_textBox.Text = "";
             // RoomControl = null; HCType = null; AHUType = null; OccupancyDensity_index = null; 
-            DHWneed_1p = 0; DHWneed = 0; UseTime = 0; HCTime = 0; AHUTime = 0; PersonNum = 0; CeilingHeight = 0; NetArea = 0; NetVolume = 0; VentilationRate = 0; Volume_wd = 0; //AnnualUseDay = 0;// WeekUseDay = 0;
+            DHWneed_area = 0; DHWneed = 0; UseTime = 0; HCTime = 0; AHUTime = 0; PersonNum = 0; CeilingHeight = 0; NetArea = 0; NetVolume = 0; VentilationRate = 0; Volume_wd = 0; //AnnualUseDay = 0;// WeekUseDay = 0;
             PersonIHG_1day = 0; PersonIHG = 0; PersonIHG_Low = 0; PersonIHG_Medium = 0; PersonIHG_High = 0; //PersonIHG 단위 : W/m2
             EquipIHG_1day = 0; EquipIHG = 0; EquipIHG_Low = 0; EquipIHG_Medium = 0; EquipIHG_High = 0;  //EquipIHG 단위 : W/m2
             theta_i_h_set = 0; theta_i_c_set = 0; Em = 0; VA = 0; VA_we = 0;
@@ -1016,7 +1051,7 @@ namespace main.contents
                 if (Value[0][10] != "")
                 {
                     WeekUseDay = Program.UTIL.ToDoubleOrZero(Value[0][10]);
-                    WeekUseDay_comboBox.SelectedItem = "주 " + WeekUseDay.ToString() + ".0 일 근무";
+                    WeekUseDay_comboBox.SelectedItem = "주 " + WeekUseDay.ToString("F1") + " 일 근무";
                 }
                 if (Value[0][11] != "")
                 {

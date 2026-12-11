@@ -137,7 +137,6 @@ namespace main
                 dop_mth = new double[SelectZone_split.Count, 12];
                 th_op_day = new double[SelectZone_split.Count];
                 theta_i_h_set = new double[SelectZone_split.Count];
-                double[] dop_a = new double[SelectZone_split.Count];
                 for (int n = 0; n < SelectZone_split.Count; n++)
                 {
                     Zone zone = null; double Qwb_day = 0;
@@ -158,11 +157,10 @@ namespace main
                         for (int mth = 0; mth < 12; mth++)
                         {
                             dop_mth[n, mth] = zone.dwd_mth[mth];
-                            dop_a[n] += zone.dwd_mth[mth];
                         }
                         for (int mth = 0; mth < 12; mth++)
                         {
-                            Qwb_mth[n, mth] = Qwb_day * dop_a[n] * dmth[mth] / 365 * (-0.02 * theta_e[mth] + 1.25);
+                            Qwb_mth[n, mth] = Qwb_day * dop_mth[n, mth];
                             theta_ih[n, mth] = zone.theta_i[1, mth]; //이용일 난방
                             Qwb_a[n] += Qwb_mth[n, mth]; //연간 요구량
                             th_op_day[n] = zone.th_op_d;

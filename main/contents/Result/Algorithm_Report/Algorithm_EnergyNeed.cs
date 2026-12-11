@@ -223,19 +223,13 @@ namespace main.contents.Result
                     annual = Program.UTIL.ToDoubleOrZero(Value[0][0]) / area;
                     AnnualData[4].Add(new { idx = i, val = Program.UTIL.doubleComa(annual.ToString(), 1) }); //조명
                 }
-                annual = 0; double dwd_a = 0; 
-                double[] dmth = new double[12] { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-                Value = Program.DB.querySQL(DB.type.ProjDB, "Select sum(dwd_mth) From Zone_52016_Result Where 존번호='" + Num + "' and 난방_냉방='난방'");
-                if (Value.Length > 0)
-                {
-                    dwd_a = Program.UTIL.ToDoubleOrZero(Value[0][0]);
-                }
+                annual = 0; 
                 for (int mth =0; mth < 12; mth ++)
                 {
-                    Value = Program.DB.querySQL(DB.type.ProjDB, "Select Distinct a.일일급탕요구량,b.theta_e From ZoneGeneral_Form as a Inner Join Zone_52016_Result as b on a.존번호=b.존번호 Where b.존번호='" + Num + "' and b.난방_냉방='난방' and b.월='" + (mth + 1).ToString() + "월'");
+                    Value = Program.DB.querySQL(DB.type.ProjDB, "Select Distinct a.일일급탕요구량, b.dwd_mth From ZoneGeneral_Form as a Inner Join Zone_52016_Result as b on a.존번호=b.존번호 Where b.존번호='" + Num + "' and b.난방_냉방='난방' and b.월='" + (mth + 1).ToString() + "월'");
                     if (Value.Length > 0)
                     {
-                        annual  += Program.UTIL.ToDoubleOrZero(Value[0][0]) * dwd_a * dmth[mth] / 365 * (-0.02 * Program.UTIL.ToDoubleOrZero(Value[0][1]) + 1.25);
+                        annual  += Program.UTIL.ToDoubleOrZero(Value[0][0]) * Program.UTIL.ToDoubleOrZero(Value[0][1]);
                     }
                 }
                 annual = annual / area;
@@ -513,16 +507,10 @@ namespace main.contents.Result
                         MthData[4].Add(new { idx = i * 12 + mth, val = Program.UTIL.doubleComa(Value[0][0], 0) }); //조명
                     }
 
-                    Value = Program.DB.querySQL(DB.type.ProjDB, "Select sum(dwd_mth) From Zone_52016_Result Where 존번호='" + Num + "' and 난방_냉방='난방'");
+                    Value = Program.DB.querySQL(DB.type.ProjDB, "Select Distinct a.일일급탕요구량, b.dwd_mth From ZoneGeneral_Form as a Inner Join Zone_52016_Result as b on a.존번호=b.존번호 Where b.존번호='" + Num + "' and b.난방_냉방='난방' and b.월='" + (mth + 1).ToString() + "월'");
                     if (Value.Length > 0)
                     {
-                        dwd_a = Program.UTIL.ToDoubleOrZero(Value[0][0]);
-                    }
-
-                    Value = Program.DB.querySQL(DB.type.ProjDB, "Select Distinct a.일일급탕요구량,b.theta_e From ZoneGeneral_Form as a Inner Join Zone_52016_Result as b on a.존번호=b.존번호 Where b.존번호='" + Num + "' and b.난방_냉방='난방' and b.월='" + (mth + 1).ToString() + "월'");
-                    if (Value.Length > 0)
-                    {
-                        double DHW  = Program.UTIL.ToDoubleOrZero(Value[0][0]) * dwd_a * dmth[mth] / 365 * (-0.02 * Program.UTIL.ToDoubleOrZero(Value[0][1]) + 1.25);
+                        double DHW  = Program.UTIL.ToDoubleOrZero(Value[0][0]) * Program.UTIL.ToDoubleOrZero(Value[0][1]);
                         MthData[5].Add(new { idx = i * 12 + mth, val = Program.UTIL.doubleComa(DHW.ToString(), 0) }); //급탕
                     }
                 }

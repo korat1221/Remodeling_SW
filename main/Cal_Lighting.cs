@@ -100,7 +100,7 @@ namespace main
 
         public double[] monthday = new double[12], weekdays = new double[12];
         public double[] sunrise = new double[12], sunset = new double[12];
-        public double dayofuse, starttime, endtime;
+        public double starttime, endtime;
         public string[][] 지역;
 
 
@@ -152,12 +152,11 @@ namespace main
                     RoomIndex = Cal_RoomIndex(ValueA[kk][8].ToString(), Wr, Lr, Zone_hTa); //공간계수
                 }
             }
-            String[][] Value = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "주이용일,julianday(time(시작시간)),julianday(time(종료시간))", "존번호='" + ZoneNum + "'");
+            String[][] Value = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "julianday(time(시작시간)),julianday(time(종료시간))", "존번호='" + ZoneNum + "'");
             if (Value.Length > 0)
             {
-                dayofuse = Program.UTIL.ToDoubleOrZero(Value[0][0]);
-                starttime = Program.UTIL.ToDoubleOrZero(Value[0][1]);
-                endtime = Program.UTIL.ToDoubleOrZero(Value[0][2]);
+                starttime = Program.UTIL.ToDoubleOrZero(Value[0][0]);
+                endtime = Program.UTIL.ToDoubleOrZero(Value[0][1]);
             }
         }
         //공간계수 계산
@@ -348,16 +347,13 @@ namespace main
         public void Calc_time()
         {
             Time time = new Time();
+            Zone zone1 = Program.CALC.getZone(ZoneNum); //월 사용일수는 Cal_HCneed(Zone)의 값 사용
 
             for (int i = 0; i < 12; i++)
             {
-                string 주간일수;
-                if (dayofuse == 5.5) { 주간일수 = "주 " + dayofuse + " 일 근무"; }
-                else { 주간일수 = "주 " + dayofuse + ".0 일 근무"; }
-                string[][] value = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월= '" + (i + 1) + "월' and 주간일수 ='" + 주간일수 + "'");
-                Zone_useofdays[i] = Program.UTIL.ToDoubleOrZero(value[0][0]);
-                Zone_daytime[i] = time.Calc_daytime(starttime, endtime, sunrise[i], sunset[i], Zone_useofdays[i], dayofuse);
-                Zone_nighttime[i] = time.Calc_nighttime(starttime, endtime, sunrise[i], sunset[i], Zone_useofdays[i], dayofuse);
+                Zone_useofdays[i] = zone1.dwd_mth[i];
+                Zone_daytime[i] = time.Calc_daytime(starttime, endtime, sunrise[i], sunset[i], Zone_useofdays[i]);
+                Zone_nighttime[i] = time.Calc_nighttime(starttime, endtime, sunrise[i], sunset[i], Zone_useofdays[i]);
             }
         }
 
@@ -974,7 +970,7 @@ namespace main
         }
         
 
-        public double Calc_daytime(double starttime, double endtime, double sunrisetime, double sunsettime, double dayofuse, double useday)
+        public double Calc_daytime(double starttime, double endtime, double sunrisetime, double sunsettime, double dayofuse)
         {
             if (sunsettime > sunrisetime && starttime == endtime) 
             {
@@ -1043,12 +1039,12 @@ namespace main
            
                
 
-            Light_daytime = daytime * dayofuse * (useday / 7);
+            Light_daytime = daytime * dayofuse;
             return Light_daytime;
         }
         //조명 사용 밤시간
 
-        public double Calc_nighttime(double starttime, double endtime, double sunrisetime, double sunsettime, double dayofuse, double useday)
+        public double Calc_nighttime(double starttime, double endtime, double sunrisetime, double sunsettime, double dayofuse)
         {
             if (sunsettime > sunrisetime && starttime == endtime)
             {
@@ -1116,7 +1112,7 @@ namespace main
             }
 
 
-                Light_nighttime = nighttime * dayofuse * (useday / 7);
+                Light_nighttime = nighttime * dayofuse;
             return Light_nighttime;
         }
 

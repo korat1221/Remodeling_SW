@@ -2150,24 +2150,24 @@ namespace main
         public void CalW_g()//output W_g[12]
         {
             double[] G_stanby = new double[12], CTopfan = new double[12], CT_stanby = new double[12];
-            string[][] days = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "일", "주간일수= '주 7.0 일 근무'");
+            double[] dmth = new double[12] { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
             for (int i = 0; i < 12; i++)
             {
                 //대기전력
                 if (QC_out[i] != 0)
                 {
-                    G_stanby[i] = (Program.UTIL.ToDoubleOrZero(days[i][0]) * 24 - tC_op[i]) * Pctrl_f / 1000; //냉방인경우로 국한함
+                    G_stanby[i] = (dmth[i] * 24 - tC_op[i]) * Pctrl_f / 1000; //냉방인경우로 국한함
 
                 }else G_stanby[i] = 0;
 
                 if (CoolingTops.Count > 0 && QC_out[i] != 0)
                 {
-                    CT_stanby[i] = (Program.UTIL.ToDoubleOrZero(days[i][0]) * 24 - tC_op[i]) * CTPctrlel_f / 1000;
+                    CT_stanby[i] = (dmth[i] * 24 - tC_op[i]) * CTPctrlel_f / 1000;
                     CTopfan[i] = QC_out[i] * CTPhrel_f * CTfhrPL_f;
                 }
                 else if(CG==nameof(_TYPE.공냉식냉동기)&& QC_out[i] != 0)
                 {
-                    CT_stanby[i] = (Program.UTIL.ToDoubleOrZero(days[i][0]) * 24 - tC_op[i]) * CTPctrlel_f / 1000;
+                    CT_stanby[i] = (dmth[i] * 24 - tC_op[i]) * CTPctrlel_f / 1000;
                     CTopfan[i] = QC_out[i] * (FanPower/Power_f)  * 0.8; //소비전력계수(16kW/0.35kW/제어:제어없음)
                 }
                 else

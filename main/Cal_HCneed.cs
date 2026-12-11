@@ -146,17 +146,14 @@ namespace main
                 f = 15;
 
                 n_Weekday = Program.UTIL.ToDoubleOrZero(ZoneG[0][10]);
-                for (int mth = 0; mth < 12; mth++)
+                //월 사용일수 = min(용도프로필 월 사용일수 × 주간이용일수 / 기준주간사용일수, 월 일수)
+                string[][] ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "용도프로필", "기준주간사용일수,사용일수1월,사용일수2월,사용일수3월,사용일수4월,사용일수5월,사용일수6월,사용일수7월,사용일수8월,사용일수9월,사용일수10월,사용일수11월,사용일수12월", "용도명='" + zoneUsage + "'");
+                if (ValueK.Length > 0)
                 {
-                    string[][] ValueK;
-                    if (ZoneG[0][10] != "5.5")
+                    double n_Weekday_base = Program.UTIL.ToDoubleOrZero(ValueK[0][0]);
+                    for (int mth = 0; mth < 12; mth++)
                     {
-                        ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월='" + (mth + 1) + "월' AND 주간일수 ='주 " + ZoneG[0][10] + ".0 일 근무'");
-                    }
-                    else { ValueK = Program.DB.getValue(DB.type.BaseDB_HCneed, "이용일수", "이용일수", "월='" + (mth + 1) + "월' AND 주간일수 ='주 5.5 일 근무'"); }
-                    if (ValueK.Length > 0)
-                    {
-                        dwd_mth[mth] = Program.UTIL.ToDoubleOrZero(ValueK[0][0]);
+                        dwd_mth[mth] = Math.Min(Program.UTIL.ToDoubleOrZero(ValueK[0][mth + 1]) * n_Weekday / n_Weekday_base, dmth[mth]);
                     }
                 }
             }
@@ -2025,8 +2022,8 @@ namespace main
             for (int mth = 0; mth < 12; mth++)
             {
 
-                QI_P[mth] = qI_p * zoneArea * dmth[mth] / 1000;
-                QI_fac[mth] = qI_fac * zoneArea * dmth[mth] / 1000;
+                QI_P[mth] = qI_p * zoneArea * dwd_mth[mth] / 1000;
+                QI_fac[mth] = qI_fac * zoneArea * dwd_mth[mth] / 1000;
             }
 
             //이용일

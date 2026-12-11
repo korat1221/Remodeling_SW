@@ -73,22 +73,21 @@ namespace main.subcontents
                     PumpVolume_dataGridView.Rows[nRow].Cells[5].Value = string.Format("{0:F1}", Program.UTIL.ToDoubleOrZero(Value[n][3]));
 
 
-                    double Qwb_day = 0, dop_a = 0; double[] theta_e = new double[12]; double[] dmth = new double[12] { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+                    double Qwb_day = 0; double[] dop_mth = new double[12];
                     if (Value[n][4] != "")
                     {
                         Qwb_day = Program.UTIL.ToDoubleOrZero(Value[n][4]);
                     }
                     for (int mth = 0; mth < 12; mth++)
                     {
-                        string[][] 급탕부하 = Program.DB.getValue_SameCheck(DB.type.ProjDB, "Zone_52016_Result", "theta_e, dwd_mth", "존번호 ='" + Value[n][0] + "' AND 난방_냉방 = '난방' and 월='" + (mth + 1).ToString() + "월'");
-                        theta_e[mth] = Program.UTIL.ToDoubleOrZero(급탕부하[0][0]);
-                        dop_a += Program.UTIL.ToDoubleOrZero(급탕부하[0][1]);
+                        string[][] 급탕부하 = Program.DB.getValue_SameCheck(DB.type.ProjDB, "Zone_52016_Result", "dwd_mth", "존번호 ='" + Value[n][0] + "' AND 난방_냉방 = '난방' and 월='" + (mth + 1).ToString() + "월'");
+                        dop_mth[mth] = Program.UTIL.ToDoubleOrZero(급탕부하[0][0]);
                     }
                     double[] Qwb_mth = new double[12];
                     double Qwb_a = 0;
                     for (int mth = 0; mth < 12; mth++)
                     {
-                        Qwb_mth[mth] = Qwb_day * dop_a * dmth[mth] / 365 * (-0.02 * theta_e[mth] + 1.25);
+                        Qwb_mth[mth] = Qwb_day * dop_mth[mth];
                         Qwb_a += Qwb_mth[mth];
                     }
                     PumpVolume_dataGridView.Rows[nRow].Cells[6].Value = Qwb_a.ToString("0");
