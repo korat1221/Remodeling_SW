@@ -28,7 +28,7 @@ namespace main.contents
         String ZoneNum, ZoneName, Layer;
         static String currentID = "";
         String[] ConstructionType = { "커튼월창", "외벽", "지붕", "최하층바닥", "창호", "외부출입문", "내벽", "층간바닥" };
-        String SelectConstruction, ZoneType;
+        String SelectConstruction, ZoneType, Usage;
         int[] Construction_Count = new int[8]; double[] Construction_AreaSum = new double[8];
         double[] Construction_UeffAvg = new double[8]; double[] Construction_UeffSum = new double[8];
         double Area_Ceiling, Area_Wall, Area_InWall, Area_Slab;
@@ -448,6 +448,14 @@ namespace main.contents
             Area_InWall = Construction_AreaSum[6];
             Area_Slab = Construction_AreaSum[3];
 
+            //주거 존은 단일 존으로 모델링해 존 안의 칸막이를 3D에 그리지 않으므로, 칸막이 길이를 순바닥면적 × 0.5 m/m²(가안)로 보고 양면 면적을 내벽에 더함
+            if (Usage == "단독주택" || Usage == "공동주택")
+            {
+                double Length_Partition = 0.5 * NetArea;
+                double Area_Partition = Length_Partition * height * 2;
+                Area_InWall += Area_Partition;
+            }
+
             for (int i = 0; i < ZoneE.Length; i++)
             {
                 if (ZoneE[i][1] != "층간바닥" || !double.TryParse(ZoneE[i][7], out double slope))
@@ -834,13 +842,14 @@ namespace main.contents
             try
             {
                 //존이름 불러오기
-                String[][] Value = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "존이름, 순바닥면적,천장고", "존번호 = '" + ZoneNum + "'");
+                String[][] Value = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "존이름, 순바닥면적,천장고,용도프로필", "존번호 = '" + ZoneNum + "'");
                 if (Value.Length > 0)
                 {
                     ZoneName = Value[0][0];
                     ZoneName_textBox.Text = ZoneName;
                     NetArea = Program.UTIL.ToDoubleOrZero(Value[0][1]);
                     height = Program.UTIL.ToDoubleOrZero(Value[0][2]);
+                    Usage = Value[0][3];
                 }
             }
             catch
