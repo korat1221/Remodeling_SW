@@ -141,7 +141,20 @@ namespace main.contents
             MainSystem_label = new Label();
             MainSystem_comboBox = new CustomComboBox();
             Qhs_tabPage = new TabPage();
-            StoragePump_dataGridView = new DataGridView();
+            SPipe_panel = new Panel();
+            SPipeInsD_ComboBox = new CustomComboBox();
+            label29 = new Label();
+            SPipe_Length_button = new Button();
+            label31 = new Label();
+            label32 = new Label();
+            label33 = new Label();
+            SPipeIns_textBox = new TextBox();
+            SPipeIns_Ramda_textBox = new TextBox();
+            SPipeIns_button = new Button();
+            label34 = new Label();
+            SPipe_dataGridView = new DataGridView();
+            Slocation_ComboBox = new CustomComboBox();
+            Slocation_Label = new Label();
             label12 = new Label();
             StoragePump_comboBox = new CustomComboBox();
             StoragePump_textBox = new TextBox();
@@ -246,7 +259,8 @@ namespace main.contents
             FC_tabPage.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)FC_dataGridView).BeginInit();
             Qhs_tabPage.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)StoragePump_dataGridView).BeginInit();
+            SPipe_panel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)SPipe_dataGridView).BeginInit();
             Qhd_tabPage.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)Pump_dataGridView).BeginInit();
             Pipe_panel.SuspendLayout();
@@ -1481,7 +1495,10 @@ namespace main.contents
             // Qhs_tabPage
             // 
             Qhs_tabPage.BackColor = Color.White;
-            Qhs_tabPage.Controls.Add(StoragePump_dataGridView);
+            Qhs_tabPage.Controls.Add(SPipe_panel);
+            Qhs_tabPage.Controls.Add(SPipe_dataGridView);
+            Qhs_tabPage.Controls.Add(Slocation_ComboBox);
+            Qhs_tabPage.Controls.Add(Slocation_Label);
             Qhs_tabPage.Controls.Add(label12);
             Qhs_tabPage.Controls.Add(StoragePump_comboBox);
             Qhs_tabPage.Controls.Add(StoragePump_textBox);
@@ -1499,17 +1516,156 @@ namespace main.contents
             Qhs_tabPage.TabIndex = 2;
             Qhs_tabPage.Text = "저장";
             // 
-            // StoragePump_dataGridView
+            // SPipe_panel
             // 
-            StoragePump_dataGridView.AllowUserToAddRows = false;
-            StoragePump_dataGridView.AllowUserToDeleteRows = false;
-            StoragePump_dataGridView.AllowUserToResizeColumns = false;
-            StoragePump_dataGridView.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            StoragePump_dataGridView.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            StoragePump_dataGridView.BackgroundColor = Color.White;
-            StoragePump_dataGridView.BorderStyle = BorderStyle.None;
-            StoragePump_dataGridView.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            StoragePump_dataGridView.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            SPipe_panel.BackColor = SystemColors.Menu;
+            SPipe_panel.Controls.Add(SPipeInsD_ComboBox);
+            SPipe_panel.Controls.Add(label29);
+            SPipe_panel.Controls.Add(SPipe_Length_button);
+            SPipe_panel.Controls.Add(label31);
+            SPipe_panel.Controls.Add(label32);
+            SPipe_panel.Controls.Add(label33);
+            SPipe_panel.Controls.Add(SPipeIns_textBox);
+            SPipe_panel.Controls.Add(SPipeIns_Ramda_textBox);
+            SPipe_panel.Controls.Add(SPipeIns_button);
+            SPipe_panel.Controls.Add(label34);
+            SPipe_panel.Location = new Point(3, 126);
+            SPipe_panel.Name = "SPipe_panel";
+            SPipe_panel.Size = new Size(986, 28);
+            SPipe_panel.TabIndex = 216;
+            // 
+            // SPipeInsD_ComboBox
+            // 
+            SPipeInsD_ComboBox.DrawMode = DrawMode.OwnerDrawFixed;
+            SPipeInsD_ComboBox.Font = new Font("나눔바른고딕", 9.75F);
+            SPipeInsD_ComboBox.FormattingEnabled = true;
+            SPipeInsD_ComboBox.Location = new Point(871, 3);
+            SPipeInsD_ComboBox.Name = "SPipeInsD_ComboBox";
+            SPipeInsD_ComboBox.Size = new Size(82, 23);
+            SPipeInsD_ComboBox.TabIndex = 227;
+            SPipeInsD_ComboBox.SelectedIndexChanged += SPipeInsD_ComboBox_SelectedIndexChanged;
+            // 
+            // label29
+            // 
+            label29.AutoSize = true;
+            label29.Font = new Font("나눔바른고딕", 9.75F);
+            label29.ForeColor = SystemColors.ActiveCaptionText;
+            label29.Location = new Point(813, 7);
+            label29.Name = "label29";
+            label29.Size = new Size(55, 15);
+            label29.TabIndex = 226;
+            label29.Text = "배관외경";
+            // 
+            // SPipe_Length_button
+            // 
+            SPipe_Length_button.BackColor = SystemColors.ControlLight;
+            SPipe_Length_button.FlatAppearance.BorderColor = SystemColors.ActiveCaption;
+            SPipe_Length_button.FlatStyle = FlatStyle.System;
+            SPipe_Length_button.Font = new Font("나눔바른고딕", 12F, FontStyle.Bold);
+            SPipe_Length_button.Location = new Point(722, 2);
+            SPipe_Length_button.Margin = new Padding(0);
+            SPipe_Length_button.Name = "SPipe_Length_button";
+            SPipe_Length_button.Size = new Size(23, 23);
+            SPipe_Length_button.TabIndex = 225;
+            SPipe_Length_button.Text = "+";
+            SPipe_Length_button.UseVisualStyleBackColor = false;
+            SPipe_Length_button.Click += SPipe_Length_button_Click;
+            // 
+            // label31
+            // 
+            label31.AutoSize = true;
+            label31.Font = new Font("나눔바른고딕", 9.75F);
+            label31.ForeColor = SystemColors.ActiveCaptionText;
+            label31.Location = new Point(668, 7);
+            label31.Name = "label31";
+            label31.Size = new Size(55, 15);
+            label31.TabIndex = 224;
+            label31.Text = "배관길이";
+            // 
+            // label32
+            // 
+            label32.AutoSize = true;
+            label32.Font = new Font("나눔바른고딕", 9.75F);
+            label32.Location = new Point(33, 8);
+            label32.Name = "label32";
+            label32.Size = new Size(67, 15);
+            label32.TabIndex = 218;
+            label32.Text = "배관보온재";
+            // 
+            // label33
+            // 
+            label33.AutoSize = true;
+            label33.Font = new Font("나눔바른고딕", 9.75F);
+            label33.ForeColor = SystemColors.ActiveCaptionText;
+            label33.Location = new Point(386, 8);
+            label33.Name = "label33";
+            label33.Size = new Size(55, 15);
+            label33.TabIndex = 223;
+            label33.Text = "열전도율";
+            // 
+            // SPipeIns_textBox
+            // 
+            SPipeIns_textBox.BackColor = Color.White;
+            SPipeIns_textBox.BorderStyle = BorderStyle.None;
+            SPipeIns_textBox.Enabled = false;
+            SPipeIns_textBox.Font = new Font("나눔바른고딕", 9.75F);
+            SPipeIns_textBox.ForeColor = SystemColors.ControlDark;
+            SPipeIns_textBox.Location = new Point(127, 8);
+            SPipeIns_textBox.Name = "SPipeIns_textBox";
+            SPipeIns_textBox.Size = new Size(200, 15);
+            SPipeIns_textBox.TabIndex = 220;
+            SPipeIns_textBox.TextAlign = HorizontalAlignment.Center;
+            // 
+            // SPipeIns_Ramda_textBox
+            // 
+            SPipeIns_Ramda_textBox.BackColor = Color.White;
+            SPipeIns_Ramda_textBox.BorderStyle = BorderStyle.None;
+            SPipeIns_Ramda_textBox.Enabled = false;
+            SPipeIns_Ramda_textBox.Font = new Font("나눔바른고딕", 9.75F);
+            SPipeIns_Ramda_textBox.ForeColor = SystemColors.ControlDark;
+            SPipeIns_Ramda_textBox.Location = new Point(447, 8);
+            SPipeIns_Ramda_textBox.Name = "SPipeIns_Ramda_textBox";
+            SPipeIns_Ramda_textBox.Size = new Size(120, 15);
+            SPipeIns_Ramda_textBox.TabIndex = 221;
+            SPipeIns_Ramda_textBox.TextAlign = HorizontalAlignment.Center;
+            // 
+            // SPipeIns_button
+            // 
+            SPipeIns_button.BackColor = SystemColors.ControlLight;
+            SPipeIns_button.FlatAppearance.BorderColor = SystemColors.ActiveCaption;
+            SPipeIns_button.FlatStyle = FlatStyle.System;
+            SPipeIns_button.Font = new Font("나눔바른고딕", 12F, FontStyle.Bold);
+            SPipeIns_button.Location = new Point(103, 4);
+            SPipeIns_button.Margin = new Padding(0);
+            SPipeIns_button.Name = "SPipeIns_button";
+            SPipeIns_button.Size = new Size(23, 23);
+            SPipeIns_button.TabIndex = 219;
+            SPipeIns_button.Text = "+";
+            SPipeIns_button.UseVisualStyleBackColor = false;
+            SPipeIns_button.Click += SPipeIns_button_Click;
+            // 
+            // label34
+            // 
+            label34.AutoSize = true;
+            label34.Font = new Font("나눔바른고딕", 9.75F);
+            label34.ForeColor = SystemColors.ControlDark;
+            label34.Location = new Point(570, 8);
+            label34.Name = "label34";
+            label34.Size = new Size(46, 15);
+            label34.TabIndex = 222;
+            label34.Text = "W/mK";
+            // 
+            // SPipe_dataGridView
+            // 
+            SPipe_dataGridView.AllowUserToAddRows = false;
+            SPipe_dataGridView.AllowUserToDeleteRows = false;
+            SPipe_dataGridView.AllowUserToResizeColumns = false;
+            SPipe_dataGridView.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            SPipe_dataGridView.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            SPipe_dataGridView.BackgroundColor = Color.White;
+            SPipe_dataGridView.BorderStyle = BorderStyle.None;
+            SPipe_dataGridView.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            SPipe_dataGridView.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             dataGridViewCellStyle19.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle19.BackColor = SystemColors.GradientActiveCaption;
             dataGridViewCellStyle19.Font = new Font("나눔바른고딕", 9.75F);
@@ -1517,11 +1673,11 @@ namespace main.contents
             dataGridViewCellStyle19.SelectionBackColor = SystemColors.GradientActiveCaption;
             dataGridViewCellStyle19.SelectionForeColor = Color.Black;
             dataGridViewCellStyle19.WrapMode = DataGridViewTriState.True;
-            StoragePump_dataGridView.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle19;
-            StoragePump_dataGridView.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            StoragePump_dataGridView.Dock = DockStyle.Bottom;
-            StoragePump_dataGridView.Location = new Point(3, 95);
-            StoragePump_dataGridView.Name = "StoragePump_dataGridView";
+            SPipe_dataGridView.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle19;
+            SPipe_dataGridView.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            SPipe_dataGridView.Dock = DockStyle.Bottom;
+            SPipe_dataGridView.Location = new Point(3, 154);
+            SPipe_dataGridView.Name = "SPipe_dataGridView";
             dataGridViewCellStyle20.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle20.BackColor = SystemColors.Control;
             dataGridViewCellStyle20.Font = new Font("나눔바른고딕", 9.75F);
@@ -1529,23 +1685,45 @@ namespace main.contents
             dataGridViewCellStyle20.SelectionBackColor = SystemColors.Control;
             dataGridViewCellStyle20.SelectionForeColor = SystemColors.HighlightText;
             dataGridViewCellStyle20.WrapMode = DataGridViewTriState.True;
-            StoragePump_dataGridView.RowHeadersDefaultCellStyle = dataGridViewCellStyle20;
-            StoragePump_dataGridView.RowHeadersVisible = false;
-            StoragePump_dataGridView.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
+            SPipe_dataGridView.RowHeadersDefaultCellStyle = dataGridViewCellStyle20;
+            SPipe_dataGridView.RowHeadersVisible = false;
+            SPipe_dataGridView.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             dataGridViewCellStyle21.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle21.Font = new Font("나눔바른고딕", 9.75F);
             dataGridViewCellStyle21.ForeColor = Color.Black;
             dataGridViewCellStyle21.SelectionBackColor = SystemColors.GradientInactiveCaption;
             dataGridViewCellStyle21.SelectionForeColor = Color.Black;
-            StoragePump_dataGridView.RowsDefaultCellStyle = dataGridViewCellStyle21;
-            StoragePump_dataGridView.Size = new Size(986, 177);
-            StoragePump_dataGridView.TabIndex = 186;
+            SPipe_dataGridView.RowsDefaultCellStyle = dataGridViewCellStyle21;
+            SPipe_dataGridView.Size = new Size(986, 118);
+            SPipe_dataGridView.TabIndex = 191;
+            SPipe_dataGridView.CellValueChanged += SPipe_dataGridView_CellValueChanged;
+            // 
+            // Slocation_ComboBox
+            // 
+            Slocation_ComboBox.DrawMode = DrawMode.OwnerDrawFixed;
+            Slocation_ComboBox.Font = new Font("나눔바른고딕", 9.75F);
+            Slocation_ComboBox.FormattingEnabled = true;
+            Slocation_ComboBox.Location = new Point(350, 51);
+            Slocation_ComboBox.Name = "Slocation_ComboBox";
+            Slocation_ComboBox.Size = new Size(120, 23);
+            Slocation_ComboBox.TabIndex = 190;
+            Slocation_ComboBox.SelectedIndexChanged += Slocation_ComboBox_SelectedIndexChanged;
+            // 
+            // Slocation_Label
+            // 
+            Slocation_Label.AutoSize = true;
+            Slocation_Label.Font = new Font("나눔바른고딕", 9.75F);
+            Slocation_Label.Location = new Point(265, 55);
+            Slocation_Label.Name = "Slocation_Label";
+            Slocation_Label.Size = new Size(82, 15);
+            Slocation_Label.TabIndex = 189;
+            Slocation_Label.Text = "축열탱크 설치";
             // 
             // label12
             // 
             label12.AutoSize = true;
             label12.Font = new Font("나눔바른고딕", 9.75F);
-            label12.Location = new Point(521, 41);
+            label12.Location = new Point(521, 27);
             label12.Name = "label12";
             label12.Size = new Size(82, 15);
             label12.TabIndex = 185;
@@ -1556,7 +1734,7 @@ namespace main.contents
             StoragePump_comboBox.DrawMode = DrawMode.OwnerDrawFixed;
             StoragePump_comboBox.Font = new Font("나눔바른고딕", 9.75F);
             StoragePump_comboBox.FormattingEnabled = true;
-            StoragePump_comboBox.Location = new Point(610, 38);
+            StoragePump_comboBox.Location = new Point(610, 24);
             StoragePump_comboBox.Name = "StoragePump_comboBox";
             StoragePump_comboBox.Size = new Size(120, 23);
             StoragePump_comboBox.TabIndex = 184;
@@ -1569,9 +1747,9 @@ namespace main.contents
             StoragePump_textBox.Enabled = false;
             StoragePump_textBox.Font = new Font("나눔바른고딕", 9.75F);
             StoragePump_textBox.ForeColor = SystemColors.ControlDark;
-            StoragePump_textBox.Location = new Point(807, 43);
+            StoragePump_textBox.Location = new Point(822, 28);
             StoragePump_textBox.Name = "StoragePump_textBox";
-            StoragePump_textBox.Size = new Size(120, 15);
+            StoragePump_textBox.Size = new Size(80, 15);
             StoragePump_textBox.TabIndex = 183;
             StoragePump_textBox.TextAlign = HorizontalAlignment.Center;
             // 
@@ -1581,7 +1759,7 @@ namespace main.contents
             StoragePump_button.FlatAppearance.BorderColor = SystemColors.ActiveCaption;
             StoragePump_button.FlatStyle = FlatStyle.System;
             StoragePump_button.Font = new Font("나눔바른고딕", 12F, FontStyle.Bold);
-            StoragePump_button.Location = new Point(784, 39);
+            StoragePump_button.Location = new Point(904, 24);
             StoragePump_button.Margin = new Padding(0);
             StoragePump_button.Name = "StoragePump_button";
             StoragePump_button.Size = new Size(23, 23);
@@ -1594,17 +1772,17 @@ namespace main.contents
             // 
             StoragePump_label.AutoSize = true;
             StoragePump_label.Font = new Font("나눔바른고딕", 9.75F);
-            StoragePump_label.Location = new Point(753, 43);
+            StoragePump_label.Location = new Point(743, 29);
             StoragePump_label.Name = "StoragePump_label";
-            StoragePump_label.Size = new Size(31, 15);
+            StoragePump_label.Size = new Size(83, 15);
             StoragePump_label.TabIndex = 181;
-            StoragePump_label.Text = "펌프";
+            StoragePump_label.Text = "펌프 동력[W]";
             // 
             // Vs_label1
             // 
             Vs_label1.AutoSize = true;
             Vs_label1.Font = new Font("나눔바른고딕", 9.75F);
-            Vs_label1.Location = new Point(268, 42);
+            Vs_label1.Location = new Point(265, 28);
             Vs_label1.Name = "Vs_label1";
             Vs_label1.Size = new Size(82, 15);
             Vs_label1.TabIndex = 180;
@@ -1615,7 +1793,7 @@ namespace main.contents
             Vs_label2.AutoSize = true;
             Vs_label2.Font = new Font("나눔바른고딕", 9.75F);
             Vs_label2.ForeColor = SystemColors.ControlDark;
-            Vs_label2.Location = new Point(472, 42);
+            Vs_label2.Location = new Point(472, 28);
             Vs_label2.Name = "Vs_label2";
             Vs_label2.Size = new Size(34, 15);
             Vs_label2.TabIndex = 179;
@@ -1624,7 +1802,7 @@ namespace main.contents
             // Vs_textBox
             // 
             Vs_textBox.BorderStyle = BorderStyle.FixedSingle;
-            Vs_textBox.Location = new Point(350, 39);
+            Vs_textBox.Location = new Point(350, 25);
             Vs_textBox.Name = "Vs_textBox";
             Vs_textBox.Size = new Size(120, 23);
             Vs_textBox.TabIndex = 178;
@@ -1634,7 +1812,7 @@ namespace main.contents
             // 
             label11.AutoSize = true;
             label11.Font = new Font("나눔바른고딕", 9.75F);
-            label11.Location = new Point(34, 43);
+            label11.Location = new Point(34, 29);
             label11.Name = "label11";
             label11.Size = new Size(82, 15);
             label11.TabIndex = 177;
@@ -1645,7 +1823,7 @@ namespace main.contents
             StorageUse_comboBox.DrawMode = DrawMode.OwnerDrawFixed;
             StorageUse_comboBox.Font = new Font("나눔바른고딕", 9.75F);
             StorageUse_comboBox.FormattingEnabled = true;
-            StorageUse_comboBox.Location = new Point(123, 38);
+            StorageUse_comboBox.Location = new Point(123, 24);
             StorageUse_comboBox.Name = "StorageUse_comboBox";
             StorageUse_comboBox.Size = new Size(120, 23);
             StorageUse_comboBox.TabIndex = 176;
@@ -1761,7 +1939,6 @@ namespace main.contents
             Pipe_panel.Controls.Add(PipeIns_Ramda_textBox);
             Pipe_panel.Controls.Add(PipeIns_button);
             Pipe_panel.Controls.Add(PipeIns_Ramda_label2);
-            Pipe_panel.Dock = DockStyle.Bottom;
             Pipe_panel.Location = new Point(3, 154);
             Pipe_panel.Name = "Pipe_panel";
             Pipe_panel.Size = new Size(986, 28);
@@ -2733,7 +2910,9 @@ namespace main.contents
             ((System.ComponentModel.ISupportInitialize)FC_dataGridView).EndInit();
             Qhs_tabPage.ResumeLayout(false);
             Qhs_tabPage.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)StoragePump_dataGridView).EndInit();
+            SPipe_panel.ResumeLayout(false);
+            SPipe_panel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)SPipe_dataGridView).EndInit();
             Qhd_tabPage.ResumeLayout(false);
             Qhd_tabPage.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)Pump_dataGridView).EndInit();
@@ -2839,7 +3018,6 @@ namespace main.contents
         private Label Vs_label1;
         private Label Vs_label2;
         private TextBox Vs_textBox;
-        private DataGridView StoragePump_dataGridView;
         private Label label12;
         private CustomComboBox StoragePump_comboBox;
         private TextBox StoragePump_textBox;
@@ -2935,5 +3113,19 @@ namespace main.contents
         private Label label27;
         private Label controllabel;
         private CustomComboBox controlComboBox;
+        private Label Slocation_Label;
+        private CustomComboBox Slocation_ComboBox;
+        private DataGridView SPipe_dataGridView;
+        private Panel SPipe_panel;
+        private CustomComboBox SPipeInsD_ComboBox;
+        private Label label29;
+        private Button SPipe_Length_button;
+        private Label label31;
+        private Label label32;
+        private Label label33;
+        private TextBox SPipeIns_textBox;
+        private TextBox SPipeIns_Ramda_textBox;
+        private Button SPipeIns_button;
+        private Label label34;
     }
 }
