@@ -60,6 +60,7 @@ namespace main
         public double[] QSopsource_Wall = new double[12], QSopsource_Roof = new double[12], QSopsource_Door = new double[12], QSopsource_CW_p = new double[12];
         public double[] QS_rad_Wall = new double[12], QS_rad_Roof = new double[12], QS_rad_Door = new double[12], QS_rad_CW_p = new double[12]; public double[,] QS_rad_Win = new double[2, 12], QS_rad_CW = new double[2, 12];
         public double[,] QStr_Win = new double[2, 12], QStr_CW = new double[2, 12]; public double QStr_Win_max, QStr_CW_max;
+        public double[,] QStr_Win_ztu = new double[2, 12], QStr_CW_ztu = new double[2, 12], QSopsource_ztu = new double[2, 12], QS_rad_ztu = new double[2, 12]; //인접 ZTU에서 넘어온 일사 성분(창호, 커튼월창, 불투명, 천공 복사)
         public double QSopsink_tot_Cmax, QSopsource_tot_Cmax, QStr_tot_Cmax;
         //QV
         public double[,] QVsink_tot = new double[2, 12], QV_inf_sink = new double[2, 12], QV_win_sink = new double[2, 12], QV_z_sink = new double[2, 12], QV_mech_sink = new double[2, 12];
@@ -1901,8 +1902,11 @@ namespace main
 
         public double[,] Qstr_ztu()
         {
-            double[,] Qs_Inwall_ztu = new double[2, 12];
-            double[,] Qs_Slab_ztu = new double[2, 12];
+            // 인접 ZTU의 순 일사열 = (1 − b_ztu)·f_total·(창호 + 커튼월창 + 불투명 − 천공 복사) 를 성분별로 나눠 저장 (보고서 항목 분리용, 합계는 기존과 동일)
+            QStr_Win_ztu = new double[2, 12];
+            QStr_CW_ztu = new double[2, 12];
+            QSopsource_ztu = new double[2, 12];
+            QS_rad_ztu = new double[2, 12];
             double[,] Qs_ztu = new double[2, 12];
 
             ArrayList processedZTU_InWall_Qs = new ArrayList(); // 이 존이 이미 계산한 인접 ZTU존 번호 목록 (세그먼트 중복 방지)
@@ -1934,12 +1938,12 @@ namespace main
                         for (int mth = 0; mth < 12; mth++)
                         {
                             // ZTU존당 1회만 반영
-                            double contribution = isAdjacentZTU
-                                ? (1 - zoneZTU.b_ztu[hc]) * (zoneZTU.QSopsource_tot[hc, mth]
-                                    + zoneZTU.QStr_own[hc, mth] - zoneZTU.QS_rad_tot[hc, mth]) * f_total
-                                : 0;
+                            double 배분 = isAdjacentZTU ? (1 - zoneZTU.b_ztu[hc]) * f_total : 0;
 
-                            Qs_Inwall_ztu[hc, mth] += contribution;
+                            QStr_Win_ztu[hc, mth] += 배분 * zoneZTU.QStr_Win[hc, mth];
+                            QStr_CW_ztu[hc, mth] += 배분 * zoneZTU.QStr_CW[hc, mth];
+                            QSopsource_ztu[hc, mth] += 배분 * zoneZTU.QSopsource_tot[hc, mth];
+                            QS_rad_ztu[hc, mth] += 배분 * zoneZTU.QS_rad_tot[hc, mth];
                         }
                     }
                 }
@@ -1974,12 +1978,12 @@ namespace main
                         for (int mth = 0; mth < 12; mth++)
                         {
                             // ZTU존당 1회만 반영
-                            double contribution = isAdjacentZTU
-                                ? (1 - zoneZTU.b_ztu[hc]) * (zoneZTU.QSopsource_tot[hc, mth]
-                                    + zoneZTU.QStr_own[hc, mth] - zoneZTU.QS_rad_tot[hc, mth]) * f_total
-                                : 0;
+                            double 배분 = isAdjacentZTU ? (1 - zoneZTU.b_ztu[hc]) * f_total : 0;
 
-                            Qs_Slab_ztu[hc, mth] += contribution;
+                            QStr_Win_ztu[hc, mth] += 배분 * zoneZTU.QStr_Win[hc, mth];
+                            QStr_CW_ztu[hc, mth] += 배분 * zoneZTU.QStr_CW[hc, mth];
+                            QSopsource_ztu[hc, mth] += 배분 * zoneZTU.QSopsource_tot[hc, mth];
+                            QS_rad_ztu[hc, mth] += 배분 * zoneZTU.QS_rad_tot[hc, mth];
                         }
                     }
                 }
@@ -1989,7 +1993,7 @@ namespace main
             {
                 for (int mth = 0; mth < 12; mth++)
                 {
-                    Qs_ztu[hc, mth] = Qs_Inwall_ztu[hc, mth] + Qs_Slab_ztu[hc, mth];
+                    Qs_ztu[hc, mth] = QStr_Win_ztu[hc, mth] + QStr_CW_ztu[hc, mth] + QSopsource_ztu[hc, mth] - QS_rad_ztu[hc, mth];
                 }
             }
 

@@ -768,6 +768,7 @@ namespace main
                         "존번호,난방_냉방,월,Q_DHU_tot",
                         "'" + zoneDHU1.ZoneNum + "','냉방','" + (mth + 1).ToString() + "월','" + zoneDHU1.Q_DHU_mth[mth].ToString() + "'",
                         "존번호,난방_냉방,월");
+                    Program.DB.setValue(DB.type.ProjDB, "Zone_52016_Result", "존번호,난방_냉방,월,Q_HU_tot", "'" + zoneDHU1.ZoneNum + "','난방','" + (mth + 1).ToString() + "월','" + zoneDHU1.Q_HU_mth[mth].ToString() + "'", "존번호,난방_냉방,월"); //가습 에너지요구량은 난방 행에 저장
                 }
             }
         }
@@ -868,7 +869,7 @@ namespace main
                         "QVsink_tot,QV_inf_sink,QV_win_sink,QV_z_sink,QV_mech_sink," +
                         "QS_rad_tot,QS_rad_Wall,QS_rad_Roof,QS_rad_Door,QS_rad_CW_p,QS_rad_Win,QS_rad_CW," +
                         "QSopsource_tot,QSopsource_Wall,QSopsource_Roof,QSopsource_Door,QSopsource_CW_p," +
-                        "QStr_tot,QStr_own,QStr_Win,QStr_CW,QI_tot,QI_own,QI_L,QI_P,QI_fac,QI_Humidity," +
+                        "QStr_tot,QStr_own,QStr_Win,QStr_CW,QStr_Win_ztu,QStr_CW_ztu,QSopsource_ztu,QS_rad_ztu,QI_tot,QI_own,QI_L,QI_P,QI_fac,QI_Humidity," +
                         "Qsink,Qsource,gamma,a,eta,Q_fan",
                         "'" + 프로젝트유형[0][1] + "','" + zone1.ZoneNum + "','" + HC + "','" + MTH + "','" +
                         zone1.zoneName + "','" + zone1.zoneArea.ToString() + "','" + zone1.Qb_mth[hc, mth].ToString() + "','" +
@@ -891,7 +892,7 @@ namespace main
                         zone1.QS_rad_Win[hc, mth].ToString() + "','" + zone1.QS_rad_CW[hc, mth].ToString() + "','" + zone1.QSopsource_tot[hc, mth].ToString() + "','" +
                         zone1.QSopsource_Wall[mth].ToString() + "','" + zone1.QSopsource_Roof[mth].ToString() + "','" + zone1.QSopsource_Door[mth].ToString() + "','" +
                         zone1.QSopsource_CW_p[mth].ToString() + "','" + zone1.QStr_tot[hc, mth].ToString() + "','" + zone1.QStr_own[hc, mth].ToString() + "','" +
-                        zone1.QStr_Win[hc, mth].ToString() + "','" + zone1.QStr_CW[hc, mth].ToString() + "','" + zone1.QI_tot[hc, mth].ToString() + "','" +
+                        zone1.QStr_Win[hc, mth].ToString() + "','" + zone1.QStr_CW[hc, mth].ToString() + "','" + zone1.QStr_Win_ztu[hc, mth].ToString() + "','" + zone1.QStr_CW_ztu[hc, mth].ToString() + "','" + zone1.QSopsource_ztu[hc, mth].ToString() + "','" + zone1.QS_rad_ztu[hc, mth].ToString() + "','" + zone1.QI_tot[hc, mth].ToString() + "','" +
                         zone1.QI_own[hc, mth].ToString() + "','" + zone1.QI_L[hc, mth].ToString() + "','" + zone1.QI_P[mth].ToString() + "','" +
                         zone1.QI_fac[mth].ToString() + "','" + zone1.QI_Humidity[mth].ToString() + "','" + zone1.Qsink[hc, mth].ToString() + "','" +
                         zone1.Qsource[hc, mth].ToString() + "','" + zone1.gamma[hc, mth].ToString() + "','" + zone1.a[hc, mth].ToString() + "','" +
