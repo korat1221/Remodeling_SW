@@ -345,7 +345,12 @@ namespace main
                     if (ZoneW[i][8] == "신규")
                     {
                         String[][] Date = Program.DB.getValue(PreProjNum[0][0], "BuildingGeneral", "법규시기,지역구분", "");
-                        String[][] Value = Program.DB.getValue(DB.type.BaseDB_HCneed, "법규열관류율", "열관류율", "구조체 = '외벽' And 시기 = '" + Date[0][0] + "' AND  지역 ='" + Date[0][1] + "'  AND 직접간접 =  '" + ZoneW[i][5] + "'");
+                        string DiIndi_ = ZoneW[i][5];
+                        if (ZoneW[i][5] == "통기층")
+                        {
+                            DiIndi_ = "직접외기";
+                        }
+                        String[][] Value = Program.DB.getValue(DB.type.BaseDB_HCneed, "법규열관류율", "열관류율", "구조체 = '외벽' And 시기 = '" + Date[0][0] + "' AND  지역 ='" + Date[0][1] + "'  AND 직접간접 =  '" + DiIndi_ + "'");
                         if (Value.Length > 0)
                         { Uvalue = Program.UTIL.ToDoubleOrZero(Value[0][0]); }
                     }
@@ -420,7 +425,12 @@ namespace main
                     if (ZoneR[i][8] == "신규")
                     {
                         String[][] Date = Program.DB.getValue(PreProjNum[0][0], "BuildingGeneral", "법규시기,지역구분", "");
-                        String[][] Value = Program.DB.getValue(DB.type.BaseDB_HCneed, "법규열관류율", "열관류율,기준,시기,지역", "구조체 = '지붕' And 시기 = '" + Date[0][0] + "' AND  지역 ='" + Date[0][1] + "'  AND 직접간접 =  '" + ZoneR[i][5] + "'");
+                        string DiIndi_ = ZoneR[i][5];
+                        if (ZoneR[i][5] == "통기층")
+                        {
+                            DiIndi_ = "직접외기";
+                        }
+                        String[][] Value = Program.DB.getValue(DB.type.BaseDB_HCneed, "법규열관류율", "열관류율,기준,시기,지역", "구조체 = '지붕' And 시기 = '" + Date[0][0] + "' AND  지역 ='" + Date[0][1] + "'  AND 직접간접 =  '" + DiIndi_ + "'");
                         if (Value.Length > 0)
                         { Uvalue = Program.UTIL.ToDoubleOrZero(Value[0][0]); }
                     }

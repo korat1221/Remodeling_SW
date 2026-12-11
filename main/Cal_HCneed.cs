@@ -935,7 +935,7 @@ namespace main
                         Value = Program.DB.getValue(DB.type.ProjDB, "ConstructionWall", "직접간접", "번호='" + ZoneE[n][5] + "'");
                         if (Value.Length > 0)
                         {
-                            if (Value[0][0] == "직접외기")
+                            if (Value[0][0] == "직접외기" || Value[0][0] == "통기층")
                             {
                                 AreaDirect_tot += Program.UTIL.ToDoubleOrZero(ZoneE[n][3]);
                                 CMH += Program.UTIL.ToDoubleOrZero(ZoneE[n][3]) * Wall_q50;
@@ -947,7 +947,7 @@ namespace main
                         Value = Program.DB.getValue(DB.type.ProjDB, "ConstructionRoof", "직접간접", "번호='" + ZoneE[n][5] + "'");
                         if (Value.Length > 0)
                         {
-                            if (Value[0][0] == "직접외기")
+                            if (Value[0][0] == "직접외기" || Value[0][0] == "통기층")
                             {
                                 AreaDirect_tot += Program.UTIL.ToDoubleOrZero(ZoneE[n][3]);
                                 CMH += Program.UTIL.ToDoubleOrZero(ZoneE[n][3]) * Roof_q50;

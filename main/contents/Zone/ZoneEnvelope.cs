@@ -809,12 +809,12 @@ namespace main.contents
                 else if (type == "외벽")
                 {
                     string[][] v = Program.DB.getValue(DB.type.ProjDB, "ConstructionWall", "직접간접", "번호='" + structNum + "'");
-                    if (v.Length > 0 && v[0][0] == "직접외기") { areaDirect += area; }
+                    if (v.Length > 0 && (v[0][0] == "직접외기" || v[0][0] == "통기층")) { areaDirect += area; }
                 }
                 else if (type == "지붕")
                 {
                     string[][] v = Program.DB.getValue(DB.type.ProjDB, "ConstructionRoof", "직접간접", "번호='" + structNum + "'");
-                    if (v.Length > 0 && v[0][0] == "직접외기") { areaDirect += area; }
+                    if (v.Length > 0 && (v[0][0] == "직접외기" || v[0][0] == "통기층")) { areaDirect += area; }
                 }
                 else if (type == "창호")
                 {

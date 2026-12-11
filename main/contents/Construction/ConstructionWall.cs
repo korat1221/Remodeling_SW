@@ -983,6 +983,10 @@ namespace main.contents
                 {
                     DiIndi_ = DiIndi;
                 }
+                else if (DiIndi == "통기층")
+                {
+                    DiIndi_ = "직접외기";
+                }
                 else
                 {
                     DiIndi_ = "간접외기";
@@ -1240,6 +1244,10 @@ namespace main.contents
             if (DiIndi == "직접외기" || DiIndi == "간접외기")
             {
                 DiIndi_ = DiIndi;
+            }
+            else if (DiIndi == "통기층")
+            {
+                DiIndi_ = "직접외기";
             }
             else
             {
