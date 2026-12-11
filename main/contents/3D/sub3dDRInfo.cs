@@ -46,9 +46,16 @@ namespace main.contents
                     dUinst_textBox.Text = String.Format("{0:F3}", Program.UTIL.ToDoubleOrZero(DRLoad[0][2])) + " W/m" + Program.UTIL.Subscript(2, true) + "·K";
                     UD_textBox.Text = String.Format("{0:F3}", Program.UTIL.ToDoubleOrZero(DRLoad[0][3])) + " W/m" + Program.UTIL.Subscript(2, true) + "·K";
                     string[][] Image = Program.DB.getValue(DB.type.BaseDB_HCneed, "출입문유형이미지", "이미지", "유형 = '" + "치수" + "'");
-                    pictureBox1.Visible = true;
-                    pictureBox1.Load(Program.gPath + Image[0][0]);
-                    pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                    if (Image.Length > 0)
+                    {
+                        pictureBox1.Visible = true;
+                        pictureBox1.Load(Program.gPath + Image[0][0]);
+                        pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                    }
+                    else
+                    {
+                        pictureBox1.Visible = false;
+                    }
                 }
                 else
                 {

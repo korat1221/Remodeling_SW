@@ -145,7 +145,50 @@ namespace main.contents
 
                     for (int i = 0; i < 10; i++)
                     {
-                        if (Material[i] != "")
+                        if (Material[i] == "공기층")
+                        {
+                            //구조체 화면 Calc_Air_Layer와 동일: 공기층열저항 표를 두께로 선형보간한 대류열저항으로 등가 열전도율 산정
+                            int nRow = Ucalc_dataGridView.Rows.Add();
+                            string[][] AirValue = Program.DB.getValue(DB.type.BaseDB_HCneed, "공기층열저항", "두께,대류열저항", "구조체 = '지붕'");
+                            double d_down = 0, R_down = 0, d_up = 0, R_up = 0;
+                            for (int k = 1; k < AirValue.Length; k++)
+                            {
+                                if (Program.UTIL.ToDoubleOrZero(AirValue[k][0]) > Material_d[i])
+                                {
+                                    d_down = Program.UTIL.ToDoubleOrZero(AirValue[k - 1][0]);
+                                    R_down = Program.UTIL.ToDoubleOrZero(AirValue[k - 1][1]);
+                                    d_up = Program.UTIL.ToDoubleOrZero(AirValue[k][0]);
+                                    R_up = Program.UTIL.ToDoubleOrZero(AirValue[k][1]);
+                                    break;
+                                }
+                            }
+                            if (Material_d[i] > Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][0]))
+                            {
+                                d_down = Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][0]);
+                                R_down = Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][1]);
+                                d_up = d_down;
+                                R_up = R_down;
+                            }
+                            double R_air;
+                            if (d_up == d_down)
+                            {
+                                R_air = R_up;
+                            }
+                            else
+                            {
+                                R_air = (R_up - R_down) / (d_up - d_down) * (Material_d[i] - d_up) + R_up;
+                            }
+                            string λ_air = String.Format("{0:F2}", Material_d[i] / 1000 * (1 / R_air));
+                            Material_λ[i] = Program.UTIL.ToDoubleOrZero(λ_air);
+                            Material_R[i] = Material_d[i] / 1000 / Material_λ[i];
+
+                            Ucalc_dataGridView.Rows[nRow].Cells[1].Value = Material[i];
+                            Ucalc_dataGridView.Rows[nRow].Cells[2].Value = Material[i];
+                            Ucalc_dataGridView.Rows[nRow].Cells[3].Value = λ_air;
+                            Ucalc_dataGridView.Rows[nRow].Cells[4].Value = Load[0][(2 * i + 23)];
+                            Ucalc_dataGridView.Rows[nRow].Cells[5].Value = string.Format("{0:F2}", Material_R[i]);
+                        }
+                        else if (Material[i] != "")
                         {
                             string[][] Value;
                             string[][] OldRoof_U;
@@ -201,7 +244,7 @@ namespace main.contents
 
                     int nRow3 = Ucalc_dataGridView.Rows.Add();
                     Ucalc_dataGridView.Rows[nRow3].Cells[2].Value = "합계";
-                    Ucalc_dataGridView.Rows[nRow3].Cells[4].Value = string.Format("{0:F0}", Program.UTIL.ToDoubleOrZero(Load[0][20]));
+                    Ucalc_dataGridView.Rows[nRow3].Cells[4].Value = string.Format("{0:F0}", Program.UTIL.ToDoubleOrZero(Load[0][19]));
                     Ucalc_dataGridView.Rows[nRow3].Cells[5].Value = string.Format("{0:F2}", Rtot);
 
                     Load_Material_Num();
@@ -227,30 +270,58 @@ namespace main.contents
                     //RoofType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
 
 
-                    if (Load[0][12] == "점형")
+                    if (Load[0][11] == "점형")
                     {
                         string[][] Image2 = Program.DB.getValue(DB.type.BaseDB_HCneed, "지붕점형열교이미지", "이미지열교구조유형", "열교유형 = '" + Load[0][7] + "'");
-                        pictureBox1.Visible = true;
-                        pictureBox1.Load(Program.gPath + Image2[0][0]);
-                        pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image2.Length > 0)
+                        {
+                            pictureBox1.Visible = true;
+                            pictureBox1.Load(Program.gPath + Image2[0][0]);
+                            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox1.Visible = false;
+                        }
 
 
                         string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "지붕점형열교이미지", "이미지고정유형", "제품명 = '" + Load[0][8] + "' And 열교유형 = '" + Load[0][7] + "'");
-                        pictureBox2.Visible = true;
-                        pictureBox2.Load(Program.gPath + Image3[0][0]);
-                        pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image3.Length > 0)
+                        {
+                            pictureBox2.Visible = true;
+                            pictureBox2.Load(Program.gPath + Image3[0][0]);
+                            pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox2.Visible = false;
+                        }
                     }
                     else
                     {
                         string[][] Image2 = Program.DB.getValue(DB.type.BaseDB_HCneed, "지붕선형열교이미지", "이미지열교구조유형", "열교유형 = '" + Load[0][7] + "'");
-                        pictureBox1.Visible = true;
-                        pictureBox1.Load(Program.gPath + Image2[0][0]);
-                        pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image2.Length > 0)
+                        {
+                            pictureBox1.Visible = true;
+                            pictureBox1.Load(Program.gPath + Image2[0][0]);
+                            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox1.Visible = false;
+                        }
 
                         string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "지붕선형열교이미지", "이미지고정유형", "제품명 = '" + Load[0][8] + "' And 열교유형 = '" + Load[0][7] + "'");
-                        pictureBox2.Visible = true;
-                        pictureBox2.Load(Program.gPath + Image3[0][0]);
-                        pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image3.Length > 0)
+                        {
+                            pictureBox2.Visible = true;
+                            pictureBox2.Load(Program.gPath + Image3[0][0]);
+                            pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox2.Visible = false;
+                        }
                     }
 
 

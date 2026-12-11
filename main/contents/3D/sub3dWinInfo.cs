@@ -198,14 +198,28 @@ namespace main.contents
 
                     //그림로드
                     string[][] Image2 = Program.DB.getValue(DB.type.BaseDB_HCneed, "창호구조유형이미지", "이미지", "구조유형 = '" + Type + "'");
-                    WindowType_pictureBox.Visible = true;
-                    WindowType_pictureBox.Load(Program.gPath + Image2[0][0]);
-                    WindowType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    if (Image2.Length > 0)
+                    {
+                        WindowType_pictureBox.Visible = true;
+                        WindowType_pictureBox.Load(Program.gPath + Image2[0][0]);
+                        WindowType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    }
+                    else
+                    {
+                        WindowType_pictureBox.Visible = false;
+                    }
 
                     string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "창호설치열교이미지", "이미지열교유형", "구분1 = '" + InstallType + "' AND 구분2 = '" + FrameMaterial + "' AND 구분3 = '" + SingleDoubleType + "' AND 구분4 = '" + InstallName + "'");
-                    WindowInstall_pictureBox.Visible = true;
-                    WindowInstall_pictureBox.Load(Program.gPath + Image3[0][0]);
-                    WindowInstall_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    if (Image3.Length > 0)
+                    {
+                        WindowInstall_pictureBox.Visible = true;
+                        WindowInstall_pictureBox.Load(Program.gPath + Image3[0][0]);
+                        WindowInstall_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    }
+                    else
+                    {
+                        WindowInstall_pictureBox.Visible = false;
+                    }
                     LoadGraph2(번호);
 
                 }

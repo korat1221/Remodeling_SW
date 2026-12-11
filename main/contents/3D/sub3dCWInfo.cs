@@ -148,14 +148,28 @@ namespace main.contents
 
                     //그림로드
                     string[][] Image2 = Program.DB.getValue(DB.type.BaseDB_HCneed, "커튼월구조유형이미지", "이미지", "구조유형 = '" + Type + "'");
-                    CWType_pictureBox.Visible = true;
-                    CWType_pictureBox.Load(Program.gPath + Image2[0][0]);
-                    CWType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    if (Image2.Length > 0)
+                    {
+                        CWType_pictureBox.Visible = true;
+                        CWType_pictureBox.Load(Program.gPath + Image2[0][0]);
+                        CWType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                    }
+                    else
+                    {
+                        CWType_pictureBox.Visible = false;
+                    }
 
                     string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "커튼월설치열교이미지", "이미지", "구분1 = '" + InstallType + "' AND 구분3 = '" + InstallName + "'");
-                    CWInstall_pictureBox.Visible = true;
-                    CWInstall_pictureBox.Load(Program.gPath + Image3[0][0]);
-                    CWInstall_pictureBox.SizeMode = PictureBoxSizeMode.StretchImage;
+                    if (Image3.Length > 0)
+                    {
+                        CWInstall_pictureBox.Visible = true;
+                        CWInstall_pictureBox.Load(Program.gPath + Image3[0][0]);
+                        CWInstall_pictureBox.SizeMode = PictureBoxSizeMode.StretchImage;
+                    }
+                    else
+                    {
+                        CWInstall_pictureBox.Visible = false;
+                    }
                 }
                 else
                 {

@@ -158,6 +158,8 @@ namespace main.contents
         }
         private void Checked_Value()
         {
+            checkTBType = null;
+            checkSame = true;
             for (int i = 0; i < dataGridView1.Rows.Count; i++)
             {
                 if (Convert.ToBoolean(dataGridView1.Rows[i].Cells[0].Value) == true)

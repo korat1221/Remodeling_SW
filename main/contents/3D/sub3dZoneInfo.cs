@@ -390,7 +390,7 @@ namespace main.contents
         private void onVisibleChanged(object sender, EventArgs e)
         {
             if (!Visible) { return; }
-            if (main.MainContents.selID.IndexOf("999999") < 0 && main.MainContents.selID != sid)
+            if (main.MainContents.selID.IndexOf("999999") < 0)
             {
                 sid = main.MainContents.selID;
                 redrawList();

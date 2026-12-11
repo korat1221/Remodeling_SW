@@ -132,7 +132,50 @@ namespace main.contents
 
                     for (int i = 0; i < 10; i++)
                     {
-                        if (Material[i] != "")
+                        if (Material[i] == "공기층")
+                        {
+                            //구조체 화면 Calc_Air_Layer와 동일: 공기층열저항 표를 두께로 선형보간한 대류열저항으로 등가 열전도율 산정
+                            int nRow = Ucalc_dataGridView.Rows.Add();
+                            string[][] AirValue = Program.DB.getValue(DB.type.BaseDB_HCneed, "공기층열저항", "두께,대류열저항", "구조체 = '외벽'");
+                            double d_down = 0, R_down = 0, d_up = 0, R_up = 0;
+                            for (int k = 1; k < AirValue.Length; k++)
+                            {
+                                if (Program.UTIL.ToDoubleOrZero(AirValue[k][0]) > Material_d[i])
+                                {
+                                    d_down = Program.UTIL.ToDoubleOrZero(AirValue[k - 1][0]);
+                                    R_down = Program.UTIL.ToDoubleOrZero(AirValue[k - 1][1]);
+                                    d_up = Program.UTIL.ToDoubleOrZero(AirValue[k][0]);
+                                    R_up = Program.UTIL.ToDoubleOrZero(AirValue[k][1]);
+                                    break;
+                                }
+                            }
+                            if (Material_d[i] > Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][0]))
+                            {
+                                d_down = Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][0]);
+                                R_down = Program.UTIL.ToDoubleOrZero(AirValue[AirValue.Length - 1][1]);
+                                d_up = d_down;
+                                R_up = R_down;
+                            }
+                            double R_air;
+                            if (d_up == d_down)
+                            {
+                                R_air = R_up;
+                            }
+                            else
+                            {
+                                R_air = (R_up - R_down) / (d_up - d_down) * (Material_d[i] - d_up) + R_up;
+                            }
+                            string λ_air = String.Format("{0:F2}", Material_d[i] / 1000 * (1 / R_air));
+                            Material_λ[i] = Program.UTIL.ToDoubleOrZero(λ_air);
+                            Material_R[i] = Material_d[i] / 1000 / Material_λ[i];
+
+                            Ucalc_dataGridView.Rows[nRow].Cells[1].Value = Material[i];
+                            Ucalc_dataGridView.Rows[nRow].Cells[2].Value = Material[i];
+                            Ucalc_dataGridView.Rows[nRow].Cells[3].Value = λ_air;
+                            Ucalc_dataGridView.Rows[nRow].Cells[4].Value = Load[0][(2 * i + 24)];
+                            Ucalc_dataGridView.Rows[nRow].Cells[5].Value = string.Format("{0:F2}", Material_R[i]);
+                        }
+                        else if (Material[i] != "")
                         {
                             string[][] Value;
                             string[][] OldWall_U;
@@ -230,22 +273,52 @@ namespace main.contents
                     if (Load[0][12] == "점형")
                     {
                         string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "외벽점형열교이미지", "이미지_구조유형", "열교유형 = '" + Load[0][8] + "'");
-                        Wallinst_pictureBox.Load(Program.gPath + Image3[0][0]);
-                        Wallinst_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image3.Length > 0)
+                        {
+                            Wallinst_pictureBox.Visible = true;
+                            Wallinst_pictureBox.Load(Program.gPath + Image3[0][0]);
+                            Wallinst_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            Wallinst_pictureBox.Visible = false;
+                        }
                         string[][] Image = Program.DB.getValue(DB.type.BaseDB_HCneed, "외벽점형열교이미지", "이미지_고정유형", "제품명 = '" + Load[0][9] + "' And 열교유형 = '" + Load[0][8] + "'");
-                        pictureBox2.Visible = true;
-                        pictureBox2.Load(Program.gPath + Image[0][0]);
-                        pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image.Length > 0)
+                        {
+                            pictureBox2.Visible = true;
+                            pictureBox2.Load(Program.gPath + Image[0][0]);
+                            pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox2.Visible = false;
+                        }
                     }
                     else
                     {
                         string[][] Image3 = Program.DB.getValue(DB.type.BaseDB_HCneed, "외벽선형열교이미지", "이미지_구조유형", "열교유형 = '" + Load[0][8] + "'");
-                        Wallinst_pictureBox.Load(Program.gPath + Image3[0][0]);
-                        Wallinst_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image3.Length > 0)
+                        {
+                            Wallinst_pictureBox.Visible = true;
+                            Wallinst_pictureBox.Load(Program.gPath + Image3[0][0]);
+                            Wallinst_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            Wallinst_pictureBox.Visible = false;
+                        }
                         string[][] Image = Program.DB.getValue(DB.type.BaseDB_HCneed, "외벽선형열교이미지", "이미지_고정유형", "제품명 = '" + Load[0][9] + "' And 열교유형 = '" + Load[0][8] + "'");
-                        pictureBox2.Visible = true;
-                        pictureBox2.Load(Program.gPath + Image[0][0]);
-                        pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        if (Image.Length > 0)
+                        {
+                            pictureBox2.Visible = true;
+                            pictureBox2.Load(Program.gPath + Image[0][0]);
+                            pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+                        }
+                        else
+                        {
+                            pictureBox2.Visible = false;
+                        }
                     }
 
                     abs_textBox.ForeColor = Color.Black;

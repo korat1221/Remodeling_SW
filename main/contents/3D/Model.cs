@@ -61,6 +61,8 @@ namespace main.contents
         Form[] forms = new Form[] { new sub3dZoneInfo(), new sub3dBridgeInfo(), new sub3dSpaceInfo(), new sub3dCWInfo(), new sub3dWLInfo(), new sub3dRFInfo(), new sub3dFRInfo(), new sub3dWINInfo(), new sub3dDRInfo(), new sub3dIWInfo(), new sub3dSLInfo(), new TB_List(), new TB_property() };
         bool ticked = false;
         string sURLOld = "";
+        // 지금 열려 있는 3D 하위 화면 번호. 상위 3D 화면이 숨겨지면 하위 화면 Visible도 false가 되므로, 저장할 화면은 이 번호로 찾는다.
+        int currentFormIdx = -1;
 
         public Model()
         {
@@ -100,6 +102,7 @@ namespace main.contents
                 forms[i].Hide();
             }
 
+            currentFormIdx = idx;
             forms[idx].Show();
         }
         private void timer1_Tick(object sender, EventArgs e)
@@ -146,20 +149,17 @@ namespace main.contents
             //화면 전환 시 저장
             try
             {
-                foreach (Form form in splitContainer1.Panel2.Controls)
+                if (currentFormIdx == (int)FormID.ZoneInfo)
                 {
-                    if (form.Name == "sub3dZoneInfo" && form.Visible)
-                    {
-                        sub3dZoneInfo f = (sub3dZoneInfo)form;
+                    sub3dZoneInfo f = (sub3dZoneInfo)forms[currentFormIdx];
 
-                        f.Save_Envelope();
-                    }
-                    if (form.Name == "sub3dBridgeInfo" && form.Visible)
-                    {
-                        sub3dBridgeInfo f = (sub3dBridgeInfo)form;
+                    f.Save_Envelope();
+                }
+                if (currentFormIdx == (int)FormID.BridgeInfo)
+                {
+                    sub3dBridgeInfo f = (sub3dBridgeInfo)forms[currentFormIdx];
 
-                        f.Save_TBDB();
-                    }
+                    f.Save_TBDB();
                 }
                 return true;
 
