@@ -2350,9 +2350,9 @@ namespace main.contents
         }
         private void controlComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (PumpUse != null && PumpUse != "펌프 있음" && controlComboBox.SelectedItem != null)
+            if (PumpUse != null && PumpUse != "펌프 있음" && PumpUse_comboBox.SelectedItem != null && controlComboBox.SelectedItem != null)
             {
-                PumpUse = PumpUse + "+" + controlComboBox.SelectedItem;
+                PumpUse = PumpUse_comboBox.SelectedItem + "+" + controlComboBox.SelectedItem;
             }
         }
 
@@ -4380,7 +4380,7 @@ namespace main.contents
                 return;
             }
 
-            Pipe_Length PL = new Pipe_Length(Num, "난방", hasBuiltInPump: PumpUse == "설비내장_유량밸런스적용" || PumpUse == "설비내장_유량밸런스미적용");
+            Pipe_Length PL = new Pipe_Length(Num, "난방", hasBuiltInPump: PumpUse != null && PumpUse != "펌프 있음");
             DialogResult result = PL.ShowDialog();
 
             if (result == DialogResult.OK)

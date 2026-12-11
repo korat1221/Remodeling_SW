@@ -903,6 +903,8 @@ namespace main.contents
             OccupancyDensity = 0; OccupancyDensity_Low = 0; OccupancyDensity_Medium = 0; OccupancyDensity_High = 0;
             AHU_comboBox.SelectedItem = null;
             AHUType = "";
+            SelectHRV = "";
+            AHU_textBox.Text = "";
             StartTime_comboBox.SelectedItem = null;
             EndTime_comboBox.SelectedItem = null;
             Usage_comboBox.SelectedItem = null;

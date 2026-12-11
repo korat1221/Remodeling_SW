@@ -217,6 +217,8 @@ public class CheckedComboBox : System.Windows.Forms.ComboBox {
             // From now on the dropdown is considered closed. We set the flag here to prevent OnDeactivate() calling
             // this method once again after hiding this window.
             dropdownClosed = true;
+            // 목록 창이 활성 창일 때 그냥 숨기면 Windows가 다른 프로그램 창을 앞으로 올릴 수 있으므로, 먼저 ZEROFIX 본창을 활성화한다.
+            if (Form.ActiveForm == this && ccbParent.TopLevelControl is Form topForm) { topForm.Activate(); }
             // Set the focus to our parent CheckedComboBox and hide the dropdown check list.
             ccbParent.Focus();
             this.Hide();
@@ -249,7 +251,8 @@ public class CheckedComboBox : System.Windows.Forms.ComboBox {
             } else {
                 // If not custom event arguments passed, means that this method was called from the
                 // framework. We assume that the checked values should be registered regardless.
-                CloseDropdown(true);
+                // 창 전환 도중에 숨기면 Windows가 다른 프로그램 창을 앞으로 올릴 수 있으므로, 전환이 끝난 뒤에 닫는다.
+                BeginInvoke(new Action(() => CloseDropdown(true)));
             }
         }
 
@@ -348,6 +351,16 @@ public class CheckedComboBox : System.Windows.Forms.ComboBox {
         }
         base.Dispose(disposing);
     }        
+
+    protected override void WndProc(ref Message m) {
+        // 기본 ComboBox 목록이 열리면 마우스를 잡고 있다가 첫 클릭을 가로채고 체크 목록 창을 비활성화시키므로, 마우스 클릭(0x0201 누름, 0x0203 더블클릭)은 체크 목록 창만 연다.
+        if (m.Msg == 0x0201 || m.Msg == 0x0203) {
+            Focus();
+            OnDropDown(EventArgs.Empty);
+            return;
+        }
+        base.WndProc(ref m);
+    }
 
     protected override void OnDropDown(EventArgs e) {
         base.OnDropDown(e);

@@ -472,6 +472,7 @@ namespace main.contents
                 if (Value[0][28] == "기존") { radioButton1.Checked = true; radioButton2.Checked = false; radioButton3.Checked = false; }
                 else if (Value[0][28] == "신규") { radioButton1.Checked = false; radioButton2.Checked = true; radioButton3.Checked = false; }
                 else { radioButton1.Checked = false; radioButton2.Checked = false; radioButton3.Checked = true; }
+                Type = Value[0][28]; //설치유형을 직접 넣음(라디오 상태가 같으면 CheckedChanged가 안 불려 Type이 null로 남음)
 
                 Cal_Coil(Program.UTIL.ToDoubleOrZero(Value[0][11]), Program.UTIL.ToDoubleOrZero(Value[0][12]), Program.UTIL.ToDoubleOrZero(Value[0][13]), Program.UTIL.ToDoubleOrZero(Value[0][14]), Program.UTIL.ToDoubleOrZero(Value[0][16]), Program.UTIL.ToDoubleOrZero(Value[0][17]), Program.UTIL.ToDoubleOrZero(Value[0][21]));
             }
@@ -512,6 +513,7 @@ namespace main.contents
                 if (Value[0][11] == "기존") { radioButton1.Checked = true; radioButton2.Checked = false; radioButton3.Checked = false; }
                 else if (Value[0][11] == "신규") { radioButton1.Checked = false; radioButton2.Checked = true; radioButton3.Checked = false; }
                 else { radioButton1.Checked = false; radioButton2.Checked = false; radioButton3.Checked = true; }
+                Type = Value[0][11]; //설치유형을 직접 넣음(라디오 상태가 같으면 CheckedChanged가 안 불려 Type이 null로 남음)
             }
         }
         public void Cal_Coil(double 냉각코일_입구_건구온도, double 냉각코일_입구_습구온도, double 냉각코일_출구_건구온도, double 냉각코일_출구_습구온도, double 난방코일_입구온도, double 난방코일_출구온도, double 급기풍량)

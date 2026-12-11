@@ -968,7 +968,6 @@ namespace main
             HRV1.Cal_Wfan();
             HRV1.Cal_Wpreh();
             HRV1.Cal_Wpreh_th();
-            HRV1.Cal_W_ctrl();
             HRV1.Cal_Waux_tot();
         }
         private static void AHUSystem_PostSave(AHU AHU1)
