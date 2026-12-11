@@ -96,6 +96,10 @@ namespace main.subcontents
             Size_dataGridView.Columns.Add("A9", "프레임면적.중간프레임.[m" + Program.UTIL.Subscript(2, true) + "]");
             Size_dataGridView.Columns.Add("A10", "유리 둘레길이.고정창.[m]");
             Size_dataGridView.Columns.Add("A11", "유리 둘레길이.개폐창.[m]");
+            for (int column = 2; column <= 11; column++)
+            {
+                Size_dataGridView.Columns[column].DefaultCellStyle.Format = "0.00";
+            }
 
             string[][] WinSize = Program.DB.getValue(DB.type.ProjDB, "Import_WindowSize", "창호명칭,창호면적,창호너비,창호높이,고정창유리면적,개폐창유리면적,개폐프레임면적,고정프레임면적,중간프레임면적,고정창유리둘레길이,개폐창유리둘레길이");
             if (WinSize.Length > 0)
@@ -108,7 +112,7 @@ namespace main.subcontents
                     for (int k = 1; k < 11; k++)
                     {
                         if (WinSize[n][k] != "" && Program.UTIL.ToDoubleOrZero(WinSize[n][k]) > 0)
-                        { Size_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(WinSize[n][k]).ToString("0.00"); }
+                        { Size_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(WinSize[n][k]); }
                         else
                         {
                             Size_dataGridView.Rows[nRow].Cells[k + 1].Value = 0;
@@ -195,8 +199,8 @@ namespace main.subcontents
                 double Area = width * height;
                 double Ag_fix = Math.Max((Area - (Af_open + Af_fix + Af_btw)) * (1 - percent_open / 100), 0);
                 double Ag_open = Math.Max(Area - (Af_open + Af_fix + Af_btw + Ag_fix), 0);
-                double Lg_fix = Math.Max(((width - 2 * df_fix) * 2 + (height - 2 * df_fix) * 2 + ((n_hori - 1) * height + (n_ver - 1) * width)) * (1 - percent_open / 100), 0);
-                double Lg_open = Math.Max(((width - 2 * df_fix) * 2 + (height - 2 * df_fix) * 2 + ((n_hori - 1) * height + (n_ver - 1) * width)) * (percent_open / 100), 0);
+                double Lg_fix = Math.Max(((width - 2 * df_fix) * 2 + (height - 2 * df_fix) * 2 + 2 * ((n_hori - 1) * height + (n_ver - 1) * width)) * (1 - percent_open / 100), 0);
+                double Lg_open = Math.Max(((width - 2 * df_fix) * 2 + (height - 2 * df_fix) * 2 + 2 * ((n_hori - 1) * height + (n_ver - 1) * width)) * (percent_open / 100), 0);
 
                 if ((Af_open + Af_fix) > 0 && (Ag_fix + Ag_open) > 0)
                 {

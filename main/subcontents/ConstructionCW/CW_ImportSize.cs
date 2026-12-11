@@ -95,6 +95,10 @@ namespace main.subcontents
             Size_dataGridView.Columns.Add("A11", "출입문.프레임면적.[m" + Program.UTIL.Subscript(2, true) + "]");
             Size_dataGridView.Columns.Add("A12", "출입문.유리면적.[m" + Program.UTIL.Subscript(2, true) + "]");
             Size_dataGridView.Columns.Add("A13", "출입문.둘레길이.[m]");
+            for (int column = 2; column <= 15; column++)
+            {
+                Size_dataGridView.Columns[column].DefaultCellStyle.Format = "0.00";
+            }
 
             string[][] CWSize = Program.DB.getValue(DB.type.ProjDB, "Import_CWSize", "명칭,커튼월면적,너비,높이,고정창유리면적,개폐창유리면적,고정창유리둘레길이,개폐창유리둘레길이,패널면적,패널둘레길이,M_T프레임면적,개폐창프레임면적,출입문프레임면적,출입문유리면적,출입문유리둘레길이");
             if (CWSize.Length > 0)
@@ -107,7 +111,7 @@ namespace main.subcontents
                     for (int k = 1; k < 15; k++)
                     {
                         if (CWSize[n][k] != "" && Program.UTIL.ToDoubleOrZero(CWSize[n][k]) > 0)
-                        { Size_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(CWSize[n][k]).ToString("0.00"); }
+                        { Size_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(CWSize[n][k]); }
                         else
                         {
                             Size_dataGridView.Rows[nRow].Cells[k + 1].Value = 0;
@@ -194,13 +198,13 @@ namespace main.subcontents
 
                     double Ag_open = Math.Max((Area * (percent_open / 100)) - Af_open, 0);//개폐창 면적 
 
-                    double Lg_fix = Math.Max(((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + ((n_hori - 1) * height + (n_ver - 1) * width)) * (1 - percent_open / 100 - percent_panel / 100), 0);//고정창 길이 
+                    double Lg_fix = Math.Max(((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + 2 * ((n_hori - 1) * height + (n_ver - 1) * width)) * (1 - percent_open / 100 - percent_panel / 100), 0);//고정창 길이 
 
-                    double Lg_open = Math.Max((((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + ((n_hori - 1) * height + (n_ver - 1) * width)) * percent_open) / 100, 0); // 개폐부 길이
+                    double Lg_open = Math.Max((((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + 2 * ((n_hori - 1) * height + (n_ver - 1) * width)) * percent_open) / 100, 0); // 개폐부 길이
 
                     double Ag_panel = Math.Max((Area * (percent_panel / 100)), 0);//패널면적 
 
-                    double Lg_panel = Math.Max(((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + ((n_hori - 1) * height + (n_ver - 1) * width)) * (percent_panel / 100), 0);//패널부 길이 
+                    double Lg_panel = Math.Max(((width - 2 * df_open) * 2 + (height - 2 * df_open) * 2 + 2 * ((n_hori - 1) * height + (n_ver - 1) * width)) * (percent_panel / 100), 0);//패널부 길이 
 
                     double Af_door = Math.Max((door_width * door_height) - (door_width - 2 * df_door) * (door_height - 2 * df_door), 0);
 

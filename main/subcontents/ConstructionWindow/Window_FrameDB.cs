@@ -20,7 +20,7 @@ namespace main.subcontents
         double Count_FrameDB;
         int SelectRow;
         public string[] Select_WindowFrame = new string[11];
-        String UserNum, UserDBName, UserDB_Manufacture, UserDB_FrameShape, UserDB_FrameMaterial_orgin, UserDB_FrameMaterial, UserDBGlass, UserDBSpacer, SingleDoubleType, UserDB_LE_CL_V, UserDB_Image;
+        String UserNum, UserDBName, UserDB_Manufacture, UserDB_FrameShape, UserDB_FrameMaterial, UserDBGlass, UserDBSpacer, SingleDoubleType, UserDB_LE_CL_V, UserDB_Image;
         Double UserDB_Uw, UserDB_FramedA, UserDB_FramedB, UserDB_FramedC, UserDB_Ug, UserDB_PsiOpen, UserDB_PsiFix;
         Double UserDB_Ag, UserDB_Af, UserDB_Lopen, UserDB_Lfix, UserDB_Uf;
         List<String> GlassList = new List<String>();
@@ -159,25 +159,10 @@ namespace main.subcontents
 
         private void UserDB_FrameMaterial_comboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-            UserDB_FrameMaterial_orgin = UserDB_FrameMaterial_comboBox.SelectedItem.ToString();
             UserDB_FrameMaterial = UserDB_FrameMaterial_comboBox.SelectedItem.ToString();
-            switch (UserDB_FrameMaterial)
-            {
-                case "플라스틱":
-                    UserDB_FrameMaterial = UserDB_FrameMaterial;
-                    break;
-
-                case "금속":
-                    UserDB_FrameMaterial = UserDB_FrameMaterial;
-                    break;
-
-                case "금속_단열바":
-                    UserDB_FrameMaterial = "금속";
-                    break;
-            }
 
             //프레임두께
-            string[][] WinFrame = Program.DB.getValue(DB.type.BaseDB_HCneed, "창호프레임", "개폐부프레임두께,고정부프레임두께,중간바프레임두께", "프레임종류 ='" + FrameType + "'AND 프레임재료 ='" + UserDB_FrameMaterial_orgin + "'");
+            string[][] WinFrame = Program.DB.getValue(DB.type.BaseDB_HCneed, "창호프레임", "개폐부프레임두께,고정부프레임두께,중간바프레임두께", "프레임종류 ='" + FrameType + "'AND 프레임재료 ='" + UserDB_FrameMaterial + "'");
             if (WinFrame.Length > 0)
             {
                 UserDB_FramedA = Program.UTIL.ToDoubleOrZero(WinFrame[0][0]);
@@ -188,7 +173,7 @@ namespace main.subcontents
                 UserDBFramedC_textBox.Text = String.Format("{0:F2}", UserDB_FramedC);
             }
             //간봉리스트
-            Load_SpacerList(SingleDoubleType, UserDB_FrameMaterial_orgin);
+            Load_SpacerList(SingleDoubleType, UserDB_FrameMaterial);
             Calc_Uf();
             Load_FrameImage();
         }
@@ -343,6 +328,7 @@ namespace main.subcontents
                         UserDB_Ag = (2 - UserDB_FramedA * 2) * (2 - UserDB_FramedA * 2);
                         UserDB_Af = 4 - UserDB_Ag;
                         UserDB_Lfix = (2 - UserDB_FramedA * 2) * 4;
+                        UserDB_Lopen = 0;
                         break;
                     }
 
@@ -466,19 +452,19 @@ namespace main.subcontents
 
         private void UserDBFramedA_textBox_TextChanged(object sender, EventArgs e)
         {
-            UserDB_FramedA = Program.UTIL.textBox_doubleComa(UserDBFramedA_textBox, false, 2);
+            UserDB_FramedA = Program.UTIL.textBox_doubleComa(UserDBFramedA_textBox, false, 3);
             Calc_Uf();
         }
 
         private void UserDBFramedB_textBox_TextChanged(object sender, EventArgs e)
         {
-            UserDB_FramedB = Program.UTIL.textBox_doubleComa(UserDBFramedB_textBox, false, 2);
+            UserDB_FramedB = Program.UTIL.textBox_doubleComa(UserDBFramedB_textBox, false, 3);
             Calc_Uf();
         }
 
         private void UserDBFramedC_textBox_TextChanged(object sender, EventArgs e)
         {
-            UserDB_FramedC = Program.UTIL.textBox_doubleComa(UserDBFramedC_textBox, false, 2);
+            UserDB_FramedC = Program.UTIL.textBox_doubleComa(UserDBFramedC_textBox, false, 3);
             Calc_Uf();
         }
 

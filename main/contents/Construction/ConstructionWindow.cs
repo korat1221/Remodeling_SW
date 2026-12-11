@@ -642,20 +642,6 @@ namespace main.contents
                 {
                     FrameName = window_frameDB_form.Select_WindowFrame[1];
                     FrameMaterial = window_frameDB_form.Select_WindowFrame[4];
-                    switch (FrameMaterial)
-                    {
-                        case "플라스틱":
-                            FrameMaterial = FrameMaterial;
-                            break;
-
-                        case "금속":
-                            FrameMaterial = FrameMaterial;
-                            break;
-
-                        case "금속_단열바":
-                            FrameMaterial = "금속";
-                            break;
-                    }
                     FrameName_textBox.Text = FrameName;
                     FrameMaterial_textBox.Text = FrameMaterial;
                     tabControl1.SelectedTab = tabControl1.TabPages["Frame_tabPage"];

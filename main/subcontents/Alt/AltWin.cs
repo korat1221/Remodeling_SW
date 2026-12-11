@@ -269,7 +269,6 @@ namespace main.subcontents.Alt
                 WindowType_pictureBox.Load(Program.gPath + Image[0][0]);
                 WindowType_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
             }
-            if (FrameMaterial == "금속_단열바") { FrameMaterial = "금속"; }
             Image = Program.DB.getValue(DB.type.BaseDB_HCneed, "창호프레임이미지", "이미지", "유형1 = '" + FrameType + "' AND 유형2 = '기본형' AND 재료 = '" + FrameMaterial + "'");
             if (Image.Length > 0)
             {
@@ -421,7 +420,6 @@ namespace main.subcontents.Alt
             {
                 string 프레임재료 = value[0][1]; string 단창이중창 = "단창"; string 유리 = value[0][2];
                 if (value[0][0] == "이중창_SL") { 단창이중창 = "이중창"; 유리 = "LE/12R/CL"; }
-                if (value[0][1] == "금속_단열바") { 프레임재료 = "금속"; }
                 string[][] frameValue = Program.DB.querySQL(DB.type.BaseDB_HCneed, "Select 개폐부프레임열관류율,고정부프레임열관류율,중간바프레임열관류율  From 창호프레임  where 프레임종류='" + value[0][0] + "' and 프레임재료='" + value[0][1] + "' and DB유형='표준'");
                 if (frameValue.Length > 0)
                 {

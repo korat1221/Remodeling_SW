@@ -42,6 +42,7 @@ namespace main.subcontents
             //사용자DB 구분2 콤보박스
             UserDBType2_comboBox.Items.Add("플라스틱");
             UserDBType2_comboBox.Items.Add("금속");
+            UserDBType2_comboBox.Items.Add("금속_단열바");
             UserDBType2_comboBox.SelectedItem = FrameMaterial;
             UserDBType2_comboBox.Enabled = false;
             //사용자DB 구분3 콤보박스
