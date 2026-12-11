@@ -26,6 +26,7 @@ namespace main
         public double[] Qreg_elec_prod_w = new double[12];
         public double[] Qreg_elec_prod_l = new double[12];
         public double[] Qreg_elec_prod_v = new double[12];
+        public double[] Qhf_elec_차감전 = new double[12], Qcf_elec_차감전 = new double[12], Qwf_elec_차감전 = new double[12], Qlf_elec_차감전 = new double[12], Qvf_elec_차감전 = new double[12]; //신재생 차감 전 용도별 전기소요량
 
         public double[] Qreg_gas_cons_h = new double[12]; //용도별 연료소비량
         public double[] Qreg_gas_cons_c = new double[12];
@@ -340,6 +341,11 @@ namespace main
             for (int mth = 0; mth < 12; mth++)
             {
                 
+                    Qhf_elec_차감전[mth] = Qhf_elec[mth];
+                    Qcf_elec_차감전[mth] = Qcf_elec[mth];
+                    Qwf_elec_차감전[mth] = Qwf_elec[mth];
+                    Qlf_elec_차감전[mth] = Qlf_elec[mth];
+                    Qvf_elec_차감전[mth] = Qvf_elec[mth];
                     Qhf_elec[mth] = Math.Max(0, Qhf_elec[mth] - Qreg_elec_prod_h[mth]);
                     Qcf_elec[mth] = Math.Max(0, Qcf_elec[mth] - Qreg_elec_prod_c[mth]);
                     Qwf_elec[mth] = Math.Max(0, Qwf_elec[mth] - Qreg_elec_prod_w[mth]);

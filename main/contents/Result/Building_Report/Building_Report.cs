@@ -83,6 +83,601 @@ namespace main.contents.Result.Building_Report
             }
         }
 
+        // 부문별 공간 바닥면적 (제로에너지건축물 인증기준 별표1)
+        // [0]난방 [1]냉방 [2]급탕 [3]조명 [4]환기 [5]평가면적(부문 공간 바닥면적의 합집합)
+        // 난방·냉방: 단열외피 안의 모든 존 (비냉난방 존 포함, ECO2의 층 단위 판정은 따르지 않음 — 사내 기준)
+        // 급탕: 일일급탕요구량이 있는 존 / 조명: 조명 소요량이 있는 존 / 환기: 급기·배기량이 있는 존과 인접존 급기를 받는 존
+        private double[] Calc_부문별면적(string ProjNum)
+        {
+            double[] 면적 = new double[6];
+            string[][] 존 = Program.DB.getValue(ProjNum, "ZoneGeneral_Form", "존번호,순바닥면적,일일급탕요구량", "");
+            string[][] 환기목록 = Program.DB.getValue(ProjNum, "AHUZoneVent_Form", "존,급기량,배기량,인접존,인접존배기량", "");
+            string[][] 조명결과 = Program.DB.querySQL(ProjNum, "SELECT 번호, SUM(Final_kWh) FROM Zone_LightResult GROUP BY 번호");
+
+            List<string> 환기존 = new List<string>();
+            for (int v = 0; v < 환기목록.Length; v++)
+            {
+                if (Program.UTIL.ToDoubleOrZero(환기목록[v][1]) > 0 || Program.UTIL.ToDoubleOrZero(환기목록[v][2]) > 0)
+                {
+                    환기존.Add(환기목록[v][0]);
+                }
+                if (Program.UTIL.ToDoubleOrZero(환기목록[v][4]) > 0)
+                {
+                    환기존.Add(환기목록[v][3]);
+                }
+            }
+
+            List<string> 조명존 = new List<string>();
+            for (int l = 0; l < 조명결과.Length; l++)
+            {
+                if (Program.UTIL.ToDoubleOrZero(조명결과[l][1]) > 0)
+                {
+                    조명존.Add(조명결과[l][0]);
+                }
+            }
+
+            for (int z = 0; z < 존.Length; z++)
+            {
+                double A = Program.UTIL.ToDoubleOrZero(존[z][1]);
+                bool 급탕 = Program.UTIL.ToDoubleOrZero(존[z][2]) > 0;
+                bool 조명 = 조명존.Contains(존[z][0]);
+                bool 환기 = 환기존.Contains(존[z][0]);
+                면적[0] += A; //난방: 모든 존
+                면적[1] += A; //냉방: 모든 존
+                if (급탕) { 면적[2] += A; }
+                if (조명) { 면적[3] += A; }
+                if (환기) { 면적[4] += A; }
+                면적[5] += A; //평가면적: 난방·냉방 면적이 모든 존을 덮으므로 합집합 = 모든 존
+            }
+            return 면적;
+        }
+
+        // 면적이 0인 부문(설비 없음)은 0으로 표시
+        private double 면적당(double 값, double 면적)
+        {
+            if (면적 > 0)
+            {
+                return 값 / 면적;
+            }
+            return 0;
+        }
+
+        // 1차에너지 환산계수 (건축물 에너지효율등급 인증제도 운영규정 별표3)
+        private double 환산계수(string 연료)
+        {
+            if (연료 == "전기") { return 2.75; }
+            if (연료 == "지역난방") { return 0.728; }
+            if (연료 == "지역냉방") { return 0.937; }
+            return 1.1;
+        }
+
+        private string 설비연료(string ProjNum, string table, string column, string 설비번호)
+        {
+            string[][] v = Program.DB.getValue(ProjNum, table, column, "번호='" + 설비번호 + "'");
+            if (v.Length > 0)
+            {
+                return v[0][0];
+            }
+            return "";
+        }
+
+        // 신재생 1차에너지 (연간, kWh)
+        // [0]전기 생산 [1]열 생산 [2]생산에 필요한 에너지(소비)
+        // 열 생산은 연결된 난방·급탕·냉방 설비 연료의 환산계수 적용, 배분되지 않은 나머지는 연료 1.1
+        private double[] Calc_신재생1차(string ProjNum)
+        {
+            double[] 결과 = new double[3];
+            string[][] re = Program.DB.getValue(ProjNum, "RESystem_Result", "생산소비,생산유형,소비연료,난방설비,급탕설비,냉방설비,총에너지,난방,급탕,냉방", "");
+            for (int r = 0; r < re.Length; r++)
+            {
+                double 총 = Program.UTIL.ToDoubleOrZero(re[r][6]);
+                if (re[r][0] == "생산" && re[r][1] == "전기")
+                {
+                    결과[0] += 총 * 2.75;
+                }
+                if (re[r][0] == "생산" && re[r][1] == "열")
+                {
+                    double 난방 = Program.UTIL.ToDoubleOrZero(re[r][7]);
+                    double 급탕 = Program.UTIL.ToDoubleOrZero(re[r][8]);
+                    double 냉방 = Program.UTIL.ToDoubleOrZero(re[r][9]);
+                    double 미배분 = Math.Max(0, 총 - 난방 - 급탕 - 냉방);
+                    결과[1] += 난방 * 환산계수(설비연료(ProjNum, "HeatingSystem_Result", "연료", re[r][3])) + 급탕 * 환산계수(설비연료(ProjNum, "DHWSystem_Result", "연료", re[r][4])) + 냉방 * 환산계수(설비연료(ProjNum, "CoolingSystem_Result", "Fuel", re[r][5])) + 미배분 * 1.1;
+                }
+                if (re[r][0] == "소비")
+                {
+                    결과[2] += 총 * 환산계수(re[r][2]);
+                }
+            }
+            return 결과;
+        }
+
+        // 1차에너지 총소요량 [kWh/m²·년] = 신재생 차감 전 부문별 1차 ÷ 부문면적의 합 (자립률 분모)
+        // 차감 전 컬럼이 없는 프로젝트(수정 전 계산, 미재계산 비교 프로젝트)는 저장된 부문값으로 계산
+        private double Calc_일차총소요량(string ProjNum, double[] 부문면적)
+        {
+            string[][] 컬럼 = Program.DB.querySQL(ProjNum, "PRAGMA table_info(FinalEnergy_Result)");
+            bool 차감전있음 = false;
+            for (int c = 0; c < 컬럼.Length; c++)
+            {
+                if (컬럼[c][1] == "난방_차감전") { 차감전있음 = true; }
+            }
+            string 전기컬럼 = 차감전있음 ? "난방_차감전,냉방_차감전,급탕_차감전,조명_차감전,공조_차감전" : "난방,냉방,급탕,조명,공조";
+            double[] 부문1차 = new double[5];
+            for (int mth = 0; mth < 12; mth++)
+            {
+                string 월 = (mth + 1).ToString() + "월";
+                string[][] 전기 = Program.DB.getValue(ProjNum, "FinalEnergy_Result", 전기컬럼, "연료='전기' and 월 ='" + 월 + "'");
+                string[][] 가스 = Program.DB.getValue(ProjNum, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조", "(연료='가스' OR 연료='기름') and 월 ='" + 월 + "'");
+                string[][] 지역 = Program.DB.getValue(ProjNum, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조", "연료='지역난방' and 월 ='" + 월 + "'");
+                for (int k = 0; k < 5; k++)
+                {
+                    double 전기k = 전기.Length > 0 ? Program.UTIL.ToDoubleOrZero(전기[0][k]) : 0;
+                    double 가스k = 가스.Length > 0 ? Program.UTIL.ToDoubleOrZero(가스[0][k]) : 0;
+                    double 지역k = 지역.Length > 0 ? Program.UTIL.ToDoubleOrZero(지역[0][k]) : 0;
+                    부문1차[k] += 전기k * 2.75 + 가스k * 1.1 + 지역k * 0.728;
+                }
+            }
+            return 면적당(부문1차[0], 부문면적[0]) + 면적당(부문1차[1], 부문면적[1]) + 면적당(부문1차[2], 부문면적[2]) + 면적당(부문1차[3], 부문면적[3]) + 면적당(부문1차[4], 부문면적[4]);
+        }
+
+        // ZEB 등급 (2026 기준: 1차에너지소요량 또는 에너지자립률)
+        private string ZEB등급(string ProjNum, double 일차소요량, double 자립률)
+        {
+            string[][] 용도 = Program.DB.getValue(ProjNum, "BuildingGeneral", "건물용도", "");
+            double[] 소요기준 = new double[] { -70, -30, 10, 50, 90, 130 };
+            if (용도.Length > 0 && (용도[0][0] == "단독주택" || 용도[0][0] == "공동주택"))
+            {
+                소요기준 = new double[] { -10, 10, 30, 50, 70, 90 };
+            }
+            double[] 자립기준 = new double[] { 1.2, 1.0, 0.8, 0.6, 0.4, 0.2 };
+            string[] 등급명 = new string[] { "ZEB Plus", "ZEB 1등급", "ZEB 2등급", "ZEB 3등급", "ZEB 4등급", "ZEB 5등급" };
+            for (int g = 0; g < 6; g++)
+            {
+                if (일차소요량 < 소요기준[g] || 자립률 >= 자립기준[g])
+                {
+                    return 등급명[g];
+                }
+            }
+            return "None";
+        }
+
+        // 합이 0이면 비율은 "-"
+        private string 비율(double 값, double 합)
+        {
+            if (합 > 0)
+            {
+                return (값 / 합 * 100).ToString("0.0");
+            }
+            return "-";
+        }
+
+        // 에너지요구량 상세 · 에너지소요량 상세 페이지 (건물 레포트 뒤에 이어서 출력)
+        // items, data에 두 페이지와 칸 값을 추가하고, 두 페이지의 차트 3개를 문자열로 반환
+        private string Report_EnergyDetail(List<object> items, List<object> data)
+        {
+            string[][] 번호 = Program.DB.querySQL(DB.type.ProjListDB, "Select pnum from projects where current = '1'");
+            double[] 부문면적 = Calc_부문별면적(번호[0][0]);
+            double[] 신재생1차 = Calc_신재생1차(번호[0][0]);
+
+            List<object>[] __data = new List<object>[23];
+            for (int k = 0; k < 23; k++)
+            {
+                __data[k] = new List<object>();
+            }
+
+            items.Add("EnergyDetail_Need.html");
+            items.Add("EnergyDetail_Use.html");
+
+            #region 열전달계수
+            // [0]외벽(지중벽 포함) [1]지붕 [2]최하층바닥 [3]창호 [4]커튼월창 [5]외부출입문 [6]2D 열교 [7]내벽 [8]층간슬래브 [9]기계환기 [10]자연환기 [11]침기
+            // 기계환기는 열회수 반영 전 값 = 0.34 × nmech × 체적(순바닥면적 × 천장고), 인접존 환기(HV_z) 포함
+            // 냉난방 존만 집계: 비냉난방 존의 외피는 인접 냉난방 존의 내벽·층간슬래브(식 111, 직렬 경로 H)에 이미 들어 있어 함께 더하면 중복
+            double[] 열전달계수 = new double[12];
+            string[][] 존정보 = Program.DB.getValue(DB.type.ProjDB, "ZoneGeneral_Form", "존번호,순바닥면적,천장고,냉난방유무", "");
+            string[][] 존H = Program.DB.getValue(DB.type.ProjDB, "Zone_52016_Result", "존번호,HT_Win,HT_CW,HT_Wall,HT_GWall,HT_Door,HT_InWall,HT_TB_tot,HT_Roof,HT_Floor,HT_Slab,nmech,HV_z,HV_win,HV_inf", "난방_냉방='난방' and 월='1월'");
+            for (int z = 0; z < 존H.Length; z++)
+            {
+                double 체적 = 0;
+                string 냉난방유무 = "";
+                for (int k = 0; k < 존정보.Length; k++)
+                {
+                    if (존정보[k][0] == 존H[z][0])
+                    {
+                        체적 = Program.UTIL.ToDoubleOrZero(존정보[k][1]) * Program.UTIL.ToDoubleOrZero(존정보[k][2]);
+                        냉난방유무 = 존정보[k][3];
+                    }
+                }
+                if (냉난방유무 != "비냉난방")
+                {
+                    열전달계수[0] += Program.UTIL.ToDoubleOrZero(존H[z][3]) + Program.UTIL.ToDoubleOrZero(존H[z][4]); //외벽 + 지중벽
+                    열전달계수[1] += Program.UTIL.ToDoubleOrZero(존H[z][8]); //지붕
+                    열전달계수[2] += Program.UTIL.ToDoubleOrZero(존H[z][9]); //최하층바닥
+                    열전달계수[3] += Program.UTIL.ToDoubleOrZero(존H[z][1]); //창호
+                    열전달계수[4] += Program.UTIL.ToDoubleOrZero(존H[z][2]); //커튼월창
+                    열전달계수[5] += Program.UTIL.ToDoubleOrZero(존H[z][5]); //외부출입문
+                    열전달계수[6] += Program.UTIL.ToDoubleOrZero(존H[z][7]); //2D 열교
+                    열전달계수[7] += Program.UTIL.ToDoubleOrZero(존H[z][6]); //내벽
+                    열전달계수[8] += Program.UTIL.ToDoubleOrZero(존H[z][10]); //층간슬래브
+                    열전달계수[9] += 0.34 * Program.UTIL.ToDoubleOrZero(존H[z][11]) * 체적 + Program.UTIL.ToDoubleOrZero(존H[z][12]); //기계환기(열회수 반영 전) + 인접존 환기
+                    열전달계수[10] += Program.UTIL.ToDoubleOrZero(존H[z][13]); //자연환기
+                    열전달계수[11] += Program.UTIL.ToDoubleOrZero(존H[z][14]); //침기
+                }
+            }
+            double 열전달계수합 = 0;
+            for (int k = 0; k < 12; k++)
+            {
+                열전달계수합 += 열전달계수[k];
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                __data[0].Add(new { idx = k, val = 열전달계수[k].ToString("0.0") }); //열전달계수
+                __data[1].Add(new { idx = k, val = 비율(열전달계수[k], 열전달계수합) }); //열전달계수 비율
+            }
+            __data[0].Add(new { idx = 12, val = 열전달계수합.ToString("0.0") }); //열전달계수 합계
+            __data[1].Add(new { idx = 12, val = "100.0" }); //열전달계수 비율 합계
+            data.Add(new { cname = "ht_val", data = __data[0] });
+            data.Add(new { cname = "ht_pct", data = __data[1] });
+            #endregion
+
+            #region 항목별 에너지요구량
+            // 월별 방법: 난방 Qb = Qsink − η·Qsource, 냉방 Qb = Qsource − η·Qsink
+            // 항목은 DB 원값(η 미반영)으로 집계하고, η로 빠지는 몫은 축열 행(이용계수)으로 난방은 손실 묶음, 냉방은 획득 묶음에 넣음
+            // 난방: 손실 + 이용계수 = 획득 + 요구량, 이용계수 = (1 − η)·(획득 − 복사열손실)
+            // 냉방: 획득 + 이용계수 = 손실 + 요구량, 이용계수 = (1 − η)·(관류 + 환기)
+            // Qb > 0인 존·월만 집계, 잠열도 같은 존·월만 (난방 행 가습, 냉방 행 제습 — 냉방은 냉방 설비 존 요구량과 같은 값)
+            // [0~8]관류 [9~11]환기 [12]복사 → 손실, [13~15]일사 [16]내부발열 → 획득
+            // 인접 비냉난방 존에서 넘어온 일사는 성분별(_ztu)로 창호 일사·커튼월창 일사·불투명 일사·복사열손실에 더함 (합계는 QStr_tot 기준과 같음)
+            string[] 항목명 = { "창호", "커튼월창", "외벽", "외부출입문", "내벽", "2D 열교", "지붕", "최하층바닥", "층간슬래브", "기계환기", "자연환기", "침기", "복사열손실", "창호 일사", "커튼월창 일사", "불투명 일사", "내부발열" };
+            double[] 난방항목 = new double[17], 냉방항목 = new double[17];
+            double 난방요구량 = 0, 냉방요구량 = 0, 가습요구량 = 0, 제습요구량 = 0, 난방이용계수 = 0, 냉방이용계수 = 0;
+            string[][] 존Q = Program.DB.getValue(DB.type.ProjDB, "Zone_52016_Result", "난방_냉방,Qb_mth,eta,QTsink_Win,QTsink_CW,QTsink_Wall,QTsink_GWall,QTsink_Door,QTsink_Inwall,QTsink_TB,QTsink_Roof,QTsink_Floor,QTsink_Slab,QV_mech_sink,QV_z_sink,QV_win_sink,QV_inf_sink,QS_rad_tot,QS_rad_ztu,QStr_Win,QStr_Win_ztu,QStr_CW,QStr_CW_ztu,QSopsource_tot,QSopsource_ztu,QI_tot,Q_DHU_tot,Q_HU_tot", "");
+            for (int r = 0; r < 존Q.Length; r++)
+            {
+                double Qb = Program.UTIL.ToDoubleOrZero(존Q[r][1]);
+                double eta = Program.UTIL.ToDoubleOrZero(존Q[r][2]);
+                double[] 항목 = new double[17];
+                항목[0] = Program.UTIL.ToDoubleOrZero(존Q[r][3]); //창호
+                항목[1] = Program.UTIL.ToDoubleOrZero(존Q[r][4]); //커튼월창
+                항목[2] = Program.UTIL.ToDoubleOrZero(존Q[r][5]) + Program.UTIL.ToDoubleOrZero(존Q[r][6]); //외벽 + 지중벽
+                항목[3] = Program.UTIL.ToDoubleOrZero(존Q[r][7]); //외부출입문
+                항목[4] = Program.UTIL.ToDoubleOrZero(존Q[r][8]); //내벽
+                항목[5] = Program.UTIL.ToDoubleOrZero(존Q[r][9]); //2D 열교
+                항목[6] = Program.UTIL.ToDoubleOrZero(존Q[r][10]); //지붕
+                항목[7] = Program.UTIL.ToDoubleOrZero(존Q[r][11]); //최하층바닥
+                항목[8] = Program.UTIL.ToDoubleOrZero(존Q[r][12]); //층간슬래브
+                항목[9] = Program.UTIL.ToDoubleOrZero(존Q[r][13]) + Program.UTIL.ToDoubleOrZero(존Q[r][14]); //기계환기 + 인접존 환기
+                항목[10] = Program.UTIL.ToDoubleOrZero(존Q[r][15]); //자연환기
+                항목[11] = Program.UTIL.ToDoubleOrZero(존Q[r][16]); //침기
+                항목[12] = Program.UTIL.ToDoubleOrZero(존Q[r][17]) + Program.UTIL.ToDoubleOrZero(존Q[r][18]); //복사열손실 + 인접 비냉난방 존 몫
+                항목[13] = Program.UTIL.ToDoubleOrZero(존Q[r][19]) + Program.UTIL.ToDoubleOrZero(존Q[r][20]); //창호 일사 + 인접 비냉난방 존 몫
+                항목[14] = Program.UTIL.ToDoubleOrZero(존Q[r][21]) + Program.UTIL.ToDoubleOrZero(존Q[r][22]); //커튼월창 일사 + 인접 비냉난방 존 몫
+                항목[15] = Program.UTIL.ToDoubleOrZero(존Q[r][23]) + Program.UTIL.ToDoubleOrZero(존Q[r][24]); //불투명 일사 + 인접 비냉난방 존 몫
+                항목[16] = Program.UTIL.ToDoubleOrZero(존Q[r][25]); //내부발열
+                if (Qb > 0 && 존Q[r][0] == "난방")
+                {
+                    난방요구량 += Qb;
+                    가습요구량 += Program.UTIL.ToDoubleOrZero(존Q[r][27]);
+                    난방이용계수 += (1 - eta) * (항목[13] + 항목[14] + 항목[15] + 항목[16] - 항목[12]); //(1 − η)·(획득 − 복사열손실)
+                    for (int k = 0; k < 17; k++)
+                    {
+                        난방항목[k] += 항목[k];
+                    }
+                }
+                if (Qb > 0 && 존Q[r][0] == "냉방")
+                {
+                    냉방요구량 += Qb;
+                    제습요구량 += Program.UTIL.ToDoubleOrZero(존Q[r][26]);
+                    double 관류환기 = 0;
+                    for (int k = 0; k < 17; k++)
+                    {
+                        냉방항목[k] += 항목[k];
+                        관류환기 += k < 12 ? 항목[k] : 0;
+                    }
+                    냉방이용계수 += (1 - eta) * 관류환기; //(1 − η)·(관류 + 환기)
+                }
+            }
+
+            double 난방손실 = 0, 냉방손실 = 0, 난방획득 = 0, 냉방획득 = 0;
+            for (int k = 0; k < 13; k++)
+            {
+                난방손실 += 난방항목[k];
+                냉방손실 += 냉방항목[k];
+            }
+            for (int k = 13; k < 17; k++)
+            {
+                난방획득 += 난방항목[k];
+                냉방획득 += 냉방항목[k];
+            }
+            난방손실 += 난방이용계수; //난방 손실 묶음에 축열 포함
+            냉방획득 += 냉방이용계수; //냉방 획득 묶음에 축열 포함
+
+            // 묶음(관류·환기·복사·일사·내부발열) 안에서 난방 + 냉방 합이 큰 순으로 정렬, 색은 묶음 안 순위별로 진한 색부터
+            int[] 순서 = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+            int[] 묶음시작 = { 0, 9, 12, 13, 16, 17 };
+            for (int g = 0; g < 5; g++)
+            {
+                for (int a = 묶음시작[g]; a < 묶음시작[g + 1]; a++)
+                {
+                    for (int b = a + 1; b < 묶음시작[g + 1]; b++)
+                    {
+                        if (난방항목[순서[b]] + 냉방항목[순서[b]] > 난방항목[순서[a]] + 냉방항목[순서[a]])
+                        {
+                            int 앞 = 순서[a];
+                            순서[a] = 순서[b];
+                            순서[b] = 앞;
+                        }
+                    }
+                }
+            }
+            string[] 색 = { "#0E2841", "#1F4E79", "#2E75B6", "#5B9BD5", "#9DC3E6", "#BDD7EE", "#DEEBF7", "#D6DCE4", "#EDF1F6", "#385723", "#70AD47", "#C5E0B4", "#8497B0", "#C55A11", "#F4B183", "#FBE5D6", "#FFD966" };
+
+            // 비율: 손실 항목은 손실 합계 대비, 획득 항목은 획득 합계 대비 (난방·냉방 각각)
+            // 표 행: [0~12]손실 항목 [13]축열(난방) [14~17]획득 항목 [18]축열(냉방)
+            for (int p = 0; p < 17; p++)
+            {
+                int k = 순서[p];
+                int 행 = p < 13 ? p : p + 1;
+                __data[2].Add(new { idx = 행, val = "<span style='color:" + 색[p] + "'>■</span> " + 항목명[k] }); //항목
+                __data[3].Add(new { idx = 행, val = 난방항목[k].ToString("#,##0") }); //난방
+                __data[4].Add(new { idx = 행, val = p < 13 ? 비율(난방항목[k], 난방손실) : 비율(난방항목[k], 난방획득) }); //난방 비율
+                __data[5].Add(new { idx = 행, val = 냉방항목[k].ToString("#,##0") }); //냉방
+                __data[6].Add(new { idx = 행, val = p < 13 ? 비율(냉방항목[k], 냉방손실) : 비율(냉방항목[k], 냉방획득) }); //냉방 비율
+            }
+            __data[2].Add(new { idx = 13, val = "<span style='color:#D9D9D9'>■</span> 이용계수(축열)" });
+            __data[3].Add(new { idx = 13, val = 난방이용계수.ToString("#,##0") }); //난방 축열
+            __data[4].Add(new { idx = 13, val = 비율(난방이용계수, 난방손실) });
+            __data[5].Add(new { idx = 13, val = "-" });
+            __data[6].Add(new { idx = 13, val = "-" });
+            __data[2].Add(new { idx = 18, val = "<span style='color:#D9D9D9'>■</span> 이용계수(축열)" });
+            __data[3].Add(new { idx = 18, val = "-" });
+            __data[4].Add(new { idx = 18, val = "-" });
+            __data[5].Add(new { idx = 18, val = 냉방이용계수.ToString("#,##0") }); //냉방 축열
+            __data[6].Add(new { idx = 18, val = 비율(냉방이용계수, 냉방획득) });
+
+            // 소계: [0]관류 [1]환기 [2]일사 (항목이 하나인 복사·내부발열은 소계 없음)
+            int[] 소계묶음 = { 0, 1, 3 };
+            for (int s = 0; s < 3; s++)
+            {
+                double 난방소계 = 0, 냉방소계 = 0;
+                for (int k = 묶음시작[소계묶음[s]]; k < 묶음시작[소계묶음[s] + 1]; k++)
+                {
+                    난방소계 += 난방항목[k];
+                    냉방소계 += 냉방항목[k];
+                }
+                __data[7].Add(new { idx = s, val = 난방소계.ToString("#,##0") }); //난방 소계
+                __data[8].Add(new { idx = s, val = s < 2 ? 비율(난방소계, 난방손실) : 비율(난방소계, 난방획득) }); //난방 소계 비율
+                __data[9].Add(new { idx = s, val = 냉방소계.ToString("#,##0") }); //냉방 소계
+                __data[10].Add(new { idx = s, val = s < 2 ? 비율(냉방소계, 냉방손실) : 비율(냉방소계, 냉방획득) }); //냉방 소계 비율
+            }
+
+            __data[11].Add(new { idx = 0, val = 난방손실.ToString("#,##0") }); //난방 손실 합계
+            __data[11].Add(new { idx = 1, val = 난방획득.ToString("#,##0") }); //난방 획득 합계
+            __data[12].Add(new { idx = 0, val = "100.0" });
+            __data[12].Add(new { idx = 1, val = "100.0" });
+            __data[13].Add(new { idx = 0, val = 냉방손실.ToString("#,##0") }); //냉방 손실 합계
+            __data[13].Add(new { idx = 1, val = 냉방획득.ToString("#,##0") }); //냉방 획득 합계
+            __data[14].Add(new { idx = 0, val = "100.0" });
+            __data[14].Add(new { idx = 1, val = "100.0" });
+
+            // 에너지요구량 [0]현열 [1]잠열(난방 가습, 냉방 제습) [2]합계, 비율은 합계 대비
+            double 난방합계 = 난방요구량 + 가습요구량, 냉방합계 = 냉방요구량 + 제습요구량;
+            __data[15].Add(new { idx = 0, val = 난방요구량.ToString("#,##0") }); //난방 에너지요구량(현열)
+            __data[15].Add(new { idx = 1, val = 가습요구량.ToString("#,##0") }); //난방 에너지요구량(잠열) = 가습
+            __data[15].Add(new { idx = 2, val = 난방합계.ToString("#,##0") }); //난방 에너지요구량 합계
+            __data[21].Add(new { idx = 0, val = 비율(난방요구량, 난방합계) });
+            __data[21].Add(new { idx = 1, val = 비율(가습요구량, 난방합계) });
+            __data[21].Add(new { idx = 2, val = "100.0" });
+            __data[16].Add(new { idx = 0, val = 냉방요구량.ToString("#,##0") }); //냉방 에너지요구량(현열)
+            __data[16].Add(new { idx = 1, val = 제습요구량.ToString("#,##0") }); //냉방 에너지요구량(잠열) = 제습
+            __data[16].Add(new { idx = 2, val = 냉방합계.ToString("#,##0") }); //냉방 에너지요구량 합계
+            __data[22].Add(new { idx = 0, val = 비율(냉방요구량, 냉방합계) });
+            __data[22].Add(new { idx = 1, val = 비율(제습요구량, 냉방합계) });
+            __data[22].Add(new { idx = 2, val = "100.0" });
+
+            data.Add(new { cname = "nd_item", data = __data[2] });
+            data.Add(new { cname = "nd_h", data = __data[3] });
+            data.Add(new { cname = "nd_hp", data = __data[4] });
+            data.Add(new { cname = "nd_c", data = __data[5] });
+            data.Add(new { cname = "nd_cp", data = __data[6] });
+            data.Add(new { cname = "nd_sub_h", data = __data[7] });
+            data.Add(new { cname = "nd_sub_hp", data = __data[8] });
+            data.Add(new { cname = "nd_sub_c", data = __data[9] });
+            data.Add(new { cname = "nd_sub_cp", data = __data[10] });
+            data.Add(new { cname = "nd_tot_h", data = __data[11] });
+            data.Add(new { cname = "nd_tot_hp", data = __data[12] });
+            data.Add(new { cname = "nd_tot_c", data = __data[13] });
+            data.Add(new { cname = "nd_tot_cp", data = __data[14] });
+            data.Add(new { cname = "nd_res_h", data = __data[15] });
+            data.Add(new { cname = "nd_res_c", data = __data[16] });
+            data.Add(new { cname = "nd_res_hp", data = __data[21] });
+            data.Add(new { cname = "nd_res_cp", data = __data[22] });
+
+            // 에너지요구량 구성 차트(세로 누적 막대): 막대 [0]난방 손실 [1]난방 획득 [2]냉방 획득 [3]냉방 손실(난방·냉방 사이 경계선 div), 요구량(점선)은 난방 획득·냉방 손실에, 축열(연회색)은 그 반대편 묶음 맨 위에 쌓음
+            string 차트1 = "{balance:{horizontal:false,legend:true,thickness:140,div:[1],tt:[" + Math.Round(난방손실).ToString("0") + "," + Math.Round(난방획득 + 난방요구량).ToString("0") + "," + Math.Round(냉방획득).ToString("0") + "," + Math.Round(냉방손실 + 냉방요구량).ToString("0") + "],labels:[[\"난방\",\"손실\"],[\"난방\",\"획득\"],[\"냉방\",\"획득\"],[\"냉방\",\"손실\"]],sets:[";
+            for (int p = 0; p < 17; p++)
+            {
+                int k = 순서[p];
+                string 난방값 = Math.Round(난방항목[k]).ToString("0");
+                string 냉방값 = Math.Round(냉방항목[k]).ToString("0");
+                string 막대값 = p < 13 ? 난방값 + ",0,0," + 냉방값 : "0," + 난방값 + "," + 냉방값 + ",0";
+                if (난방항목[k] + 냉방항목[k] > 0) //값이 없는 항목(커튼월창·외부출입문 등)은 범례에서도 빠지도록 차트에 넣지 않음
+                {
+                    차트1 += "{label:\"" + 항목명[k] + "\",color:\"" + 색[p] + "\",data:[" + 막대값 + "]},";
+                }
+            }
+            차트1 += "{label:\"축열\",short:\"축열\",color:\"#D9D9D9\",data:[" + Math.Round(난방이용계수).ToString("0") + ",0," + Math.Round(냉방이용계수).ToString("0") + ",0]},";
+            차트1 += "{label:\"에너지요구량\",short:\"요구량\",color:\"#C00000\",dash:true,data:[0," + Math.Round(난방요구량).ToString("0") + ",0," + Math.Round(냉방요구량).ToString("0") + "]}]}}";
+            #endregion
+
+            #region 용도별 에너지소요량
+            // 부문 [0]난방 [1]냉방 [2]급탕 [3]조명 [4]공조
+            // 공조기 보조에너지는 난방·냉방 행에 같은 값이 중복 저장되어 있어 난방 행만 합산(최종에너지 공조 소요량과 같은 값)
+            string[][] 난방설비 = Program.DB.querySQL(DB.type.ProjDB, "select total(Qhb_z),total(Qhb_ahu),total(Qh_ce),total(Qh_d),total(Qh_s),total(Qh_gen),total(Qh_outg),total(Qh_sol),total(Qh_f),total(Wh_ce)+total(Wh_d)+total(Wh_s)+total(Wh_g) from HeatingSystem_Result");
+            string[][] 냉방설비 = Program.DB.querySQL(DB.type.ProjDB, "select total(QC_nd_z),total(QC_nd_ahu),total(QC_ce),total(QC_d),total(QC_s),total(QC_out),total(QC_f),total(W) from CoolingSystem_Result");
+            string[][] 급탕설비 = Program.DB.querySQL(DB.type.ProjDB, "select total(Qwb_mth_sum),total(Qw_d),total(Qw_s),total(Qw_gen),total(Qw_outg),total(Qw_sol),total(Qw_f),total(Ww_d)+total(Ww_s)+total(Ww_g) from DHWSystem_Result");
+            string[][] 조명설비 = Program.DB.querySQL(DB.type.ProjDB, "select total(Final_kWh) from Zone_LightResult");
+            string[][] 공조설비 = Program.DB.querySQL(DB.type.ProjDB, "select total(급기팬보조에너지)+total(배기팬보조에너지)+total(가습보조에너지)+total(프리히팅보조에너지)+total(제어보조에너지)+total(로터모터보조에너지) from AHUSystem_Result where 난방_냉방='난방'");
+            double[] 난방 = new double[10], 냉방 = new double[8], 급탕 = new double[8];
+            for (int k = 0; k < 10; k++)
+            {
+                난방[k] = Program.UTIL.ToDoubleOrZero(난방설비[0][k]);
+            }
+            for (int k = 0; k < 8; k++)
+            {
+                냉방[k] = Program.UTIL.ToDoubleOrZero(냉방설비[0][k]);
+                급탕[k] = Program.UTIL.ToDoubleOrZero(급탕설비[0][k]);
+            }
+            double 조명 = Program.UTIL.ToDoubleOrZero(조명설비[0][0]);
+            double 공조보조 = Program.UTIL.ToDoubleOrZero(공조설비[0][0]);
+
+            // 전기는 신재생 차감 전 값, 전기 외 연료는 첫 번째 연료 하나
+            // 차감 전 컬럼이 없거나(수정 전 계산) 비어 있으면(신재생이 없어 차감 단계를 거치지 않은 프로젝트) 저장된 부문값 사용
+            string[][] 컬럼 = Program.DB.querySQL(DB.type.ProjDB, "PRAGMA table_info(FinalEnergy_Result)");
+            bool 차감전있음 = false;
+            for (int c = 0; c < 컬럼.Length; c++)
+            {
+                if (컬럼[c][1] == "난방_차감전") { 차감전있음 = true; }
+            }
+            string 전기컬럼 = 차감전있음 ? "total(ifnull(난방_차감전,난방)),total(ifnull(냉방_차감전,냉방)),total(ifnull(급탕_차감전,급탕)),total(ifnull(조명_차감전,조명)),total(ifnull(공조_차감전,공조))" : "total(난방),total(냉방),total(급탕),total(조명),total(공조)";
+            string[][] 전기 = Program.DB.querySQL(DB.type.ProjDB, "select " + 전기컬럼 + " from FinalEnergy_Result where 연료='전기' and 월 != '연간'");
+            string[][] 연료 = Program.DB.querySQL(DB.type.ProjDB, "select 연료,total(난방),total(냉방),total(급탕),total(조명),total(공조) from FinalEnergy_Result where 월 != '연간' and 연료 not in ('전기','전체','') group by 연료");
+            double[] 전기소요량 = new double[5], 연료소요량 = new double[5], 일차소요량 = new double[5];
+            for (int k = 0; k < 5; k++)
+            {
+                전기소요량[k] = Program.UTIL.ToDoubleOrZero(전기[0][k]);
+                연료소요량[k] = 연료.Length > 0 ? Program.UTIL.ToDoubleOrZero(연료[0][k + 1]) : 0;
+                일차소요량[k] = 전기소요량[k] * 환산계수("전기") + 연료소요량[k] * 환산계수(연료.Length > 0 ? 연료[0][0] : "");
+            }
+
+            // 행별 부문 값과 해당 여부("1" 해당, "0"은 "-" 표시)
+            // 에너지 수요 = 요구량 + 열손실 + 보조에너지, 에너지 공급 = 신재생 열 + 재생에너지 + 설비 소요량 + 보조에너지 (보조에너지는 양쪽에 같은 값을 넣어 수지를 맞춤)
+            string[] 행이름 = { "need_z", "need_ahu", "need_ce", "need_d", "need_s", "need_gen", "need_aux", "need_tot", "in_re", "in_env", "in_f", "in_aux", "in_tot", "use_el", "use_fuel", "use_sum", "use_pri" };
+            string[] 해당 = { "11110", "11000", "11000", "11100", "11100", "10100", "11101", "11111", "10100", "11100", "11110", "11101", "11111", "11111", 연료.Length > 0 ? "11111" : "00000", "11111", "11111" };
+            double[][] 부문값 = new double[17][];
+            부문값[0] = new double[] { 난방[0], 냉방[0], 급탕[0], 조명, 0 }; //존 에너지요구량(조명은 조명 에너지소요량)
+            부문값[1] = new double[] { 난방[1], 냉방[1], 0, 0, 0 }; //공조 에너지요구량
+            부문값[2] = new double[] { 난방[2], 냉방[2], 0, 0, 0 }; //공급 열손실
+            부문값[3] = new double[] { 난방[3], 냉방[3], 급탕[1], 0, 0 }; //분배 열손실
+            부문값[4] = new double[] { 난방[4], 냉방[4], 급탕[2], 0, 0 }; //저장 열손실
+            부문값[5] = new double[] { 난방[5], 0, 급탕[3], 0, 0 }; //생산 열손실
+            부문값[6] = new double[] { 난방[9], 냉방[7], 급탕[7], 0, 공조보조 }; //보조에너지(수요)
+            부문값[7] = new double[] { 난방[6] + 난방[9], 냉방[5] + 냉방[7], 급탕[4] + 급탕[7], 조명, 공조보조 }; //에너지 수요 합계 = 설비 출력 + 보조에너지
+            부문값[8] = new double[] { 난방[7], 0, 급탕[5], 0, 0 }; //에너지생산량(신재생 열)
+            부문값[9] = new double[] { Math.Max(0, 난방[6] - 난방[7] - 난방[8]), Math.Max(0, 냉방[5] - 냉방[6]), Math.Max(0, 급탕[4] - 급탕[5] - 급탕[6]), 0, 0 }; //재생에너지(환경열) = 출력 − 신재생 열 − 설비 소요량 (냉방은 신재생 열 없음, QC_f = QC_out ÷ SEER)
+            부문값[10] = new double[] { 난방[8], 냉방[6], 급탕[6], 조명, 0 }; //에너지소요량(설비)
+            부문값[11] = 부문값[6]; //보조에너지(공급)
+            부문값[12] = new double[5]; //에너지 공급 합계
+            for (int k = 0; k < 5; k++)
+            {
+                부문값[12][k] = 부문값[8][k] + 부문값[9][k] + 부문값[10][k] + 부문값[11][k];
+            }
+            부문값[13] = 전기소요량; //전기 에너지소요량
+            부문값[14] = 연료소요량; //전기 외 연료 에너지소요량
+            부문값[15] = new double[5]; //에너지소요량 합계 = 전기 + 전기 외 연료
+            for (int k = 0; k < 5; k++)
+            {
+                부문값[15][k] = 전기소요량[k] + 연료소요량[k];
+            }
+            부문값[16] = 일차소요량; //1차 에너지소요량
+            for (int r = 0; r < 17; r++)
+            {
+                List<object> 칸 = new List<object>();
+                double 합계 = 0;
+                for (int k = 0; k < 5; k++)
+                {
+                    if (해당[r][k] == '1')
+                    {
+                        칸.Add(new { idx = k, val = 부문값[r][k].ToString("#,##0") });
+                        합계 += 부문값[r][k];
+                    }
+                    else
+                    {
+                        칸.Add(new { idx = k, val = "-" });
+                    }
+                }
+                칸.Add(new { idx = 5, val = 해당[r] == "00000" ? "-" : 합계.ToString("#,##0") });
+                data.Add(new { cname = 행이름[r], data = 칸 });
+            }
+            __data[17].Add(new { idx = 0, val = 연료.Length > 0 ? 연료[0][0] : "가스" }); //전기 외 연료 이름
+            data.Add(new { cname = "use_fuel_name", data = __data[17] });
+
+            // 단위면적당 1차 에너지소요량 = 부문 1차 소요량 ÷ 부문면적, 합계는 부문별 값의 합
+            double[] 단위면적당 = new double[5];
+            double 단위면적당합 = 0;
+            for (int k = 0; k < 5; k++)
+            {
+                단위면적당[k] = 면적당(일차소요량[k], 부문면적[k]);
+                단위면적당합 += 단위면적당[k];
+            }
+            for (int k = 0; k < 5; k++)
+            {
+                __data[18].Add(new { idx = k, val = 부문면적[k].ToString("0.00") }); //적용면적
+                __data[19].Add(new { idx = k, val = 단위면적당[k].ToString("0.0") }); //단위면적당 1차 에너지소요량
+                __data[20].Add(new { idx = k, val = 비율(단위면적당[k], 단위면적당합) }); //용도별 비율
+            }
+            __data[18].Add(new { idx = 5, val = "-" });
+            __data[19].Add(new { idx = 5, val = 단위면적당합.ToString("0.0") });
+            __data[20].Add(new { idx = 5, val = "100.0" });
+            data.Add(new { cname = "use_area", data = __data[18] });
+            data.Add(new { cname = "use_pri_area", data = __data[19] });
+            data.Add(new { cname = "use_ratio", data = __data[20] });
+
+            // 수요·공급 차트(세로 누적 막대): 막대 [0]난방 수요 [1]난방 공급 [2]냉방 수요 [3]냉방 공급 [4]급탕 수요 [5]급탕 공급 [6]조명 수요 [7]조명 공급 [8]공조 수요 [9]공조 공급
+            // 수요 단계(행 0~6)는 수요 막대에, 공급 단계(행 8~11)는 공급 막대에 쌓음, 실제 투입하는 에너지(설비 소요량·보조에너지)는 점선·반투명(dash)으로 강조
+            string[] 단계명 = { "존 에너지요구량", "공조 에너지요구량", "공급 열손실", "분배 열손실", "저장 열손실", "생산 열손실", "보조에너지", "", "에너지생산량(신재생 열)", "재생에너지", "에너지소요량(설비)", "보조에너지" };
+            string[] 단계약칭 = { "존 요구량", "공조 요구량", "공급", "분배", "저장", "생산", "보조", "", "신재생 열", "재생에너지", "설비", "보조" };
+            string[] 단계색 = { "#F4B183", "#F8CBAD", "#C55A11", "#843C0C", "#BF9000", "#7F7F7F", "#7030A0", "", "#FFC000", "#C5E0B4", "#2E75B6", "#7030A0" };
+            int[] 수요막대 = { 0, 2, 4, 6, 8 };
+            int[] 공급막대 = { 1, 3, 5, 7, 9 };
+            double[] 막대합 = new double[10];
+            string 차트2 = "{balance:{horizontal:false,legend:false,thickness:70,labels:[[\"난방\",\"수요\"],[\"난방\",\"공급\"],[\"냉방\",\"수요\"],[\"냉방\",\"공급\"],[\"급탕\",\"수요\"],[\"급탕\",\"공급\"],[\"조명\",\"수요\"],[\"조명\",\"공급\"],[\"공조\",\"수요\"],[\"공조\",\"공급\"]],sets:[";
+            for (int r = 0; r < 12; r++)
+            {
+                if (r != 7)
+                {
+                    double[] 막대 = new double[10];
+                    for (int k = 0; k < 5; k++)
+                    {
+                        막대[r < 7 ? 수요막대[k] : 공급막대[k]] = 부문값[r][k];
+                    }
+                    string 막대값 = Math.Round(막대[0]).ToString("0");
+                    for (int b = 1; b < 10; b++)
+                    {
+                        막대값 += "," + Math.Round(막대[b]).ToString("0");
+                    }
+                    for (int b = 0; b < 10; b++)
+                    {
+                        막대합[b] += 막대[b];
+                    }
+                    string 약칭 = r == 10 ? "[\"\",\"난방설비\",\"\",\"냉방설비\",\"\",\"급탕설비\",\"\",\"조명설비\",\"\",\"공조설비\"]" : "\"" + 단계약칭[r] + "\""; //설비는 막대별로 용도명을 붙임
+                    string 점선 = r == 10 || r == 11 ? ",dash:true" : "";
+                    차트2 += "{label:\"" + 단계명[r] + "\",short:" + 약칭 + ",color:\"" + 단계색[r] + "\"" + 점선 + ",data:[" + 막대값 + "]},";
+                }
+            }
+            string 막대합계 = Math.Round(막대합[0]).ToString("0");
+            for (int b = 1; b < 10; b++)
+            {
+                막대합계 += "," + Math.Round(막대합[b]).ToString("0");
+            }
+            차트2 += "],tt:[" + 막대합계 + "],div:[1,3,5,7]}}"; //div: 용도 경계선을 그을 막대 번호(난방|냉방|급탕|조명|공조)
+
+            // 1차 에너지소요량 · 신재생 에너지생산량 차트(가로 누적 막대) [kWh/m²·년]: 생산량은 평가면적 기준
+            string[] 부문명 = { "난방", "냉방", "급탕", "조명", "공조" };
+            string[] 부문색 = { "#F4B183", "#9DC3E6", "#A9D18E", "#FFD966", "#70AD47" };
+            double 전기생산 = 면적당(신재생1차[0], 부문면적[5]);
+            double 열생산 = 면적당(신재생1차[1], 부문면적[5]);
+            string 차트3 = "{balance:{horizontal:true,legend:false,labels:[\"소요량 " + 단위면적당합.ToString("0.0") + "\",\"생산량 " + (전기생산 + 열생산).ToString("0.0") + "\"],sets:[";
+            for (int k = 0; k < 5; k++)
+            {
+                차트3 += "{label:\"" + 부문명[k] + "\",color:\"" + 부문색[k] + "\",data:[" + 단위면적당[k].ToString("0.0") + ",0]},";
+            }
+            차트3 += "{label:\"전기 생산\",color:\"#FFC000\",data:[0," + 전기생산.ToString("0.0") + "]},";
+            차트3 += "{label:\"열 생산\",color:\"#ED7D31\",data:[0," + 열생산.ToString("0.0") + "]}]}}";
+            #endregion
+
+            return 차트1 + "," + 차트2 + "," + 차트3;
+        }
+
         private void Report_Before()
         {
             string s, s2;
@@ -167,6 +762,7 @@ namespace main.contents.Result.Building_Report
                 {
                     순바닥면적 += Program.UTIL.ToDoubleOrZero(존정보[l][2]);
                 }
+                double[] 부문면적 = Calc_부문별면적(번호[i][0]);
                 //요구량값 가져오기
                 double[] 난방요구량 = new double[12], 냉방요구량 = new double[12], 급탕요구량 = new double[12], 조명요구량 = new double[12], 공조요구량 = new double[12];
                              
@@ -230,12 +826,12 @@ namespace main.contents.Result.Building_Report
                     조명요 += 조명요구량[val];
                     공조요 += 공조요구량[val];
                 }
-                요구량합계 = (난방요 + 냉방요 + 급탕요 + 조명요 + 공조요) / 순바닥면적;
-                __data[140].Add(new { idx = i, val = (난방요 / 순바닥면적).ToString("0.0")}); //난방에너지요구량
-                __data[141].Add(new { idx = i, val = (냉방요 / 순바닥면적).ToString("0.0")}); //냉방에너지요구량
-                __data[142].Add(new { idx = i, val = (급탕요 / 순바닥면적).ToString("0.0")}); //급탕에너지요구량
-                __data[143].Add(new { idx = i, val = (조명요 / 순바닥면적).ToString("0.0") }); //조명에너지요구량
-                __data[144].Add(new { idx = i, val = (공조요 / 순바닥면적).ToString("0.0") }); //공조에너지요구량
+                요구량합계 = 면적당(난방요, 부문면적[0]) + 면적당(냉방요, 부문면적[1]) + 면적당(급탕요, 부문면적[2]) + 면적당(조명요, 부문면적[3]) + 면적당(공조요, 부문면적[4]);
+                __data[140].Add(new { idx = i, val = 면적당(난방요, 부문면적[0]).ToString("0.0")}); //난방에너지요구량
+                __data[141].Add(new { idx = i, val = 면적당(냉방요, 부문면적[1]).ToString("0.0")}); //냉방에너지요구량
+                __data[142].Add(new { idx = i, val = 면적당(급탕요, 부문면적[2]).ToString("0.0")}); //급탕에너지요구량
+                __data[143].Add(new { idx = i, val = 면적당(조명요, 부문면적[3]).ToString("0.0") }); //조명에너지요구량
+                __data[144].Add(new { idx = i, val = 면적당(공조요, 부문면적[4]).ToString("0.0") }); //공조에너지요구량
                 __data[145].Add(new { idx = i, val = 순바닥면적.ToString("0.00") }); //순바닥면적
                 __data[146].Add(new { idx = i, val = 요구량합계.ToString("#,##0") }); //요구량합계
 
@@ -1022,21 +1618,18 @@ namespace main.contents.Result.Building_Report
                 double TOE = 연간전기 * 0.00023 + 연간가스 / 38.9 / 0.277778 * 0.00103;
                 double 연간1차 = 연간전기 * 2.75 + 연간가스  *1.1;
 
-                소요량합계 += 난방소 + 냉방소 + 급탕소 + 조명소 + 공조소;
-                난방소 = 난방소 / 순바닥면적;
-                냉방소 = 냉방소 / 순바닥면적;
-                급탕소 = 급탕소 / 순바닥면적;
-                조명소 = 조명소 / 순바닥면적;
-                공조소 = 공조소 / 순바닥면적;
-                소요량합계 = 소요량합계 / 순바닥면적;
+                난방소 = 면적당(난방소, 부문면적[0]);
+                냉방소 = 면적당(냉방소, 부문면적[1]);
+                급탕소 = 면적당(급탕소, 부문면적[2]);
+                조명소 = 면적당(조명소, 부문면적[3]);
+                공조소 = 면적당(공조소, 부문면적[4]);
+                소요량합계 = 난방소 + 냉방소 + 급탕소 + 조명소 + 공조소;
 
                 //1차에너지소요량 계산식: 지역난방,전기,가스,기름 [임시작성]
-                double 난방1차=0, 냉방1차=0, 급탕1차=0, 조명1차=0, 공조1차 = 0, 전기1차=0, 열1차=0, 총소요1차=0;
-                double[] 난방1 = new double[12], 냉방1 = new double[12], 급탕1 = new double[12], 조명1 = new double[12], 공조1 = new double[12], 신재생1 = new double[12], 전기1 = new double[12], 열1 = new double[12], 총소요1 = new double[12];
+                double 난방1차=0, 냉방1차=0, 급탕1차=0, 조명1차=0, 공조1차 = 0;
+                double[] 난방1 = new double[12], 냉방1 = new double[12], 급탕1 = new double[12], 조명1 = new double[12], 공조1 = new double[12];
                 for (int mth = 0; mth < 12; mth++)
                 {
-                    string[][] RES1 = Program.DB.getValue(DB.type.ProjDB, "RESystem_Result", "SUM(총에너지)", "생산유형='전기'and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
-                    string[][] RES2 = Program.DB.getValue(DB.type.ProjDB, "RESystem_Result", "SUM(총에너지)", "생산유형='열' and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
                     string[][] Fi1 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='전기' and 월 ='" + (mth + 1).ToString() + "월'");
                     string[][] Fi2 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "(연료='가스' OR 연료='기름')  and 월 ='" + (mth + 1).ToString() + "월'");
                     string[][] Fi3 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='지역난방' and 월 ='" + (mth + 1).ToString() + "월'");
@@ -1047,11 +1640,6 @@ namespace main.contents.Result.Building_Report
                         급탕1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75;
                         조명1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75;
                         공조1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75;
-                        if (RES1.Length > 0 && RES1[0][0] != "")
-                        {
-                            전기1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75;
-                        }
-                        총소요1[mth] = double.IsNaN((Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75) ? 0 : (Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75;
                     }
                     if (Fi2.Length > 0)
                     {
@@ -1060,11 +1648,6 @@ namespace main.contents.Result.Building_Report
                         급탕1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][2]) *1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][2]) *1.1;
                         조명1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][3]) *1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][3]) *1.1;
                         공조1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][4]) *1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][4]) * 1.1;
-                        if (RES2.Length > 0 && RES2[0][0] != "")
-                        {
-                            열1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1;
-                        }
-                        총소요1[mth] = double.IsNaN(총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1) ?  0 : 총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1;
                     }
                     if (Fi3.Length > 0)
                     {
@@ -1073,7 +1656,6 @@ namespace main.contents.Result.Building_Report
                         급탕1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][2]) *0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][2]) *0.728;
                         조명1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][3]) *0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][3]) *0.728;
                         공조1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][4]) *0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][4]) * 0.728;
-                        총소요1[mth] = double.IsNaN(총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728) ?  0: 총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728;
                     }
                 }
 
@@ -1084,23 +1666,30 @@ namespace main.contents.Result.Building_Report
                     급탕1차 += 급탕1[g];
                     조명1차 += 조명1[g];
                     공조1차 += 공조1[g];
-                    전기1차 += 전기1[g];
-                    열1차 += 열1[g];
-                    총소요1차 += 총소요1[g];
                 }
 
-                __data[155].Add(new { idx = i, val = (난방1차/순바닥면적).ToString("0.0") });
-                __data[156].Add(new { idx = i, val = (냉방1차/순바닥면적).ToString("0.0") });
-                __data[157].Add(new { idx = i, val = (급탕1차/순바닥면적).ToString("0.0") });
-                __data[158].Add(new { idx = i, val = (조명1차/순바닥면적).ToString("0.0") });
-                __data[159].Add(new { idx = i, val = (공조1차/순바닥면적).ToString("0.0") });
-                __data[160].Add(new { idx = i, val = (총소요1차/순바닥면적).ToString("#,##0") });
-                __data[161].Add(new { idx = i, val = (전기1차 / 순바닥면적).ToString("#,##0") });
-                __data[162].Add(new { idx = i, val = (열1차 / 순바닥면적).ToString("#,##0") });
-                __data[163].Add(new { idx = i, val = ((전기1차+열1차)/ 총소요1차 ).ToString("P1") });
+                // 1차에너지소요량 = Σ(부문 1차 소요량 ÷ 부문 공간 바닥면적), 자립률 = 순생산 ÷ 일차총소요량(신재생 차감 전)
+                double[] 신재생1차 = Calc_신재생1차(번호[i][0]);
+                double 일차소요량 = 면적당(난방1차, 부문면적[0]) + 면적당(냉방1차, 부문면적[1]) + 면적당(급탕1차, 부문면적[2]) + 면적당(조명1차, 부문면적[3]) + 면적당(공조1차, 부문면적[4]);
+                double 전기생산 = 면적당(신재생1차[0], 부문면적[5]);
+                double 열생산 = 면적당(신재생1차[1], 부문면적[5]);
+                double 순생산 = 면적당(신재생1차[0] + 신재생1차[1] - 신재생1차[2], 부문면적[5]);
+                double 일차총소요량 = Calc_일차총소요량(번호[i][0], 부문면적);
+                double 자립률 = 일차총소요량 > 0 ? 순생산 / 일차총소요량 : 0;
+
+                __data[155].Add(new { idx = i, val = 면적당(난방1차, 부문면적[0]).ToString("0.0") });
+                __data[156].Add(new { idx = i, val = 면적당(냉방1차, 부문면적[1]).ToString("0.0") });
+                __data[157].Add(new { idx = i, val = 면적당(급탕1차, 부문면적[2]).ToString("0.0") });
+                __data[158].Add(new { idx = i, val = 면적당(조명1차, 부문면적[3]).ToString("0.0") });
+                __data[159].Add(new { idx = i, val = 면적당(공조1차, 부문면적[4]).ToString("0.0") });
+                __data[160].Add(new { idx = i, val = 일차소요량.ToString("#,##0") });
+                __data[161].Add(new { idx = i, val = 전기생산.ToString("#,##0") });
+                __data[162].Add(new { idx = i, val = 열생산.ToString("#,##0") });
+                __data[163].Add(new { idx = i, val = 자립률.ToString("P1") });
+                __data[165].Add(new { idx = i, val = 일차총소요량.ToString("#,##0") });
 
 
-                탄소배출량 = tCO2 / 순바닥면적 * 1000;
+                탄소배출량 = 면적당(tCO2, 부문면적[5]) * 1000;
                 __data[147].Add(new { idx = i, val = 탄소배출량.ToString("0.00") });
                 __data[148].Add(new { idx = i, val = 순바닥면적.ToString("0.00") });
 
@@ -1112,11 +1701,11 @@ namespace main.contents.Result.Building_Report
                 __data[154].Add(new { idx = i, val = 소요량합계.ToString("#,##0") });
 
                 __data[43].Add(new { idx = i, val = (연간소요량).ToString("#,##0") }); 
-                __data[44].Add(new { idx = i, val = (연간소요량 / 순바닥면적).ToString("0.0") });
+                __data[44].Add(new { idx = i, val = 소요량합계.ToString("0.0") });
                 __data[45].Add(new { idx = i, val = tCO2.ToString("0.0") });
                 __data[46].Add(new { idx = i, val = TOE.ToString("0.0") });
                 __data[53].Add(new { idx = i, val = (연간1차).ToString("#,##0") });
-                __data[54].Add(new { idx = i, val = (연간1차 / 순바닥면적).ToString("0.0") });
+                __data[54].Add(new { idx = i, val = 일차소요량.ToString("0.0") });
                 ////////////////////////////////////////////////////////////////////
                 data.Add(new { cname = "qh_mth", data = __data[36] }); //난방에너지소요량
                 data.Add(new { cname = "qc_mth", data = __data[37] }); //냉방에너지소요량
@@ -1151,21 +1740,11 @@ namespace main.contents.Result.Building_Report
                 data.Add(new { cname = "elecProd", data = __data[161] }); //1차전기에너지생산량
                 data.Add(new { cname = "heatProd", data = __data[162] }); //1차열에너지생산량
                 data.Add(new { cname = "rer", data = __data[163] }); //자립률
+                data.Add(new { cname = "totPri", data = __data[165] }); //1차에너지 총소요량
 
                 //에너지등급
                  
-                string 등급;
-                if (총소요1차/순바닥면적 <= 140)
-                {
-                    if((전기1차 + 열1차) / 총소요1차 < 0.2) 등급 = "none";
-                    else if ((전기1차 + 열1차) / 총소요1차 <0.4) 등급 = "ZEB 5등급";
-                    else if ((전기1차 + 열1차) / 총소요1차 <0.6) 등급 = "ZEB 4등급";
-                    else if ((전기1차 + 열1차) / 총소요1차 < 0.8) 등급 = "ZEB 3등급";
-                    else if ((전기1차 + 열1차) / 총소요1차 < 1) 등급 = "ZEB 2등급";
-                    else if ((전기1차 + 열1차) / 총소요1차 >= 1) 등급 = "ZEB 1등급";
-                    else 등급 = "None";
-                }
-                else 등급 = "None";
+                string 등급 = ZEB등급(번호[i][0], 일차소요량, 자립률);
                 
                 __data[164].Add(new { idx = i, val = 등급 });
                 data.Add(new { cname = "zebLevel", data = __data[164] }); //등급
@@ -1194,8 +1773,6 @@ namespace main.contents.Result.Building_Report
 
 
                 items.Add("MainReport_Before.html");
-                s = System.Text.Json.JsonSerializer.Serialize(items.ToArray());
-                s2 = System.Text.Json.JsonSerializer.Serialize(data.ToArray());
                 System.Text.Json.JsonSerializer.Serialize(__data[10].ToArray());
                 double max = 0;
                 for (int mth = 0; mth < 12; mth++)
@@ -1214,6 +1791,9 @@ namespace main.contents.Result.Building_Report
                 "{type:\"bar\",barPercentage:0.4,label:\"난방 에너지소요량 [kWh]\",data:" + chart_난방소요량[i] + ",borderColor:\"#F4B183\",backgroundColor:\"#F4B183\",dash:false}," +
                 "{type:\"bar\",barPercentage:0.4,label:\"냉방 에너지소요량 [kWh]\",data:" + chart_냉방소요량[i] + ",borderColor:\"#9DC3E6\",backgroundColor:\"#9DC3E6\",dash:false}," +
                 "],max:" + (Math.Round(max / 1000) * 1000 + 500).ToString("0") + ",step:100,legend:true,stacked:true}";
+                charts += "," + Report_EnergyDetail(items, data);
+                s = System.Text.Json.JsonSerializer.Serialize(items.ToArray());
+                s2 = System.Text.Json.JsonSerializer.Serialize(data.ToArray());
                 runScript("init(" + s + "," + s2 + "," + "[" + charts + "])");
              }
         }
@@ -1316,6 +1896,8 @@ namespace main.contents.Result.Building_Report
                     {
                         순바닥면적2 += Program.UTIL.ToDoubleOrZero(존정보2[l][2]);
                     }
+                    double[] 부문면적 = Calc_부문별면적(번호[i][0]);
+                    double[] 부문면적2 = Calc_부문별면적(res[0][0]);
                     //요구량값 가져오기
                     double[] 난방요구량 = new double[12], 냉방요구량 = new double[12], 급탕요구량 = new double[12], 조명요구량 = new double[12], 공조요구량 = new double[12];
                     double[] 난방요구량2 = new double[12], 냉방요구량2 = new double[12], 급탕요구량2 = new double[12], 조명요구량2 = new double[12], 공조요구량2 = new double[12];
@@ -1380,7 +1962,7 @@ namespace main.contents.Result.Building_Report
                         조명요 += 조명요구량[val];
                         공조요 += 공조요구량[val];
                     }
-                    요구량합계 = (난방요 + 냉방요 + 급탕요 + 조명요 + 공조요) / 순바닥면적;
+                    요구량합계 = 면적당(난방요, 부문면적[0]) + 면적당(냉방요, 부문면적[1]) + 면적당(급탕요, 부문면적[2]) + 면적당(조명요, 부문면적[3]) + 면적당(공조요, 부문면적[4]);
                     #endregion
 
                     #region 리모델링 전 요구량
@@ -1444,24 +2026,24 @@ namespace main.contents.Result.Building_Report
                         조명요2 += 조명요구량2[val];
                         공조요2 += 공조요구량2[val];
                     }
-                    요구량합계2 = (난방요2 + 냉방요2 + 급탕요2 + 조명요2 + 공조요2) / 순바닥면적2;
+                    요구량합계2 = 면적당(난방요2, 부문면적2[0]) + 면적당(냉방요2, 부문면적2[1]) + 면적당(급탕요2, 부문면적2[2]) + 면적당(조명요2, 부문면적2[3]) + 면적당(공조요2, 부문면적2[4]);
                     #endregion
 
 
-                    __data[140].Add(new { idx = i, val = (난방요 / 순바닥면적).ToString("0.0") }); //난방에너지요구량
-                    __data[141].Add(new { idx = i, val = (냉방요 / 순바닥면적).ToString("0.0") }); //냉방에너지요구량
-                    __data[142].Add(new { idx = i, val = (급탕요 / 순바닥면적).ToString("0.0") }); //급탕에너지요구량
-                    __data[143].Add(new { idx = i, val = (조명요 / 순바닥면적).ToString("0.0") }); //조명에너지요구량
-                    __data[144].Add(new { idx = i, val = (공조요 / 순바닥면적).ToString("0.0") }); //공조에너지요구량
+                    __data[140].Add(new { idx = i, val = 면적당(난방요, 부문면적[0]).ToString("0.0") }); //난방에너지요구량
+                    __data[141].Add(new { idx = i, val = 면적당(냉방요, 부문면적[1]).ToString("0.0") }); //냉방에너지요구량
+                    __data[142].Add(new { idx = i, val = 면적당(급탕요, 부문면적[2]).ToString("0.0") }); //급탕에너지요구량
+                    __data[143].Add(new { idx = i, val = 면적당(조명요, 부문면적[3]).ToString("0.0") }); //조명에너지요구량
+                    __data[144].Add(new { idx = i, val = 면적당(공조요, 부문면적[4]).ToString("0.0") }); //공조에너지요구량
                     __data[145].Add(new { idx = i, val = 순바닥면적.ToString("0.00") }); //순바닥면적
                     __data[146].Add(new { idx = i, val = 요구량합계.ToString("#,##0") }); //요구량합계
 
 
-                    __data2[140].Add(new { idx = i, val = (난방요2 / 순바닥면적2).ToString("0.0") }); //난방에너지요구량
-                    __data2[141].Add(new { idx = i, val = (냉방요2 / 순바닥면적2).ToString("0.0") }); //냉방에너지요구량
-                    __data2[142].Add(new { idx = i, val = (급탕요2 / 순바닥면적2).ToString("0.0") }); //급탕에너지요구량
-                    __data2[143].Add(new { idx = i, val = (조명요2 / 순바닥면적2).ToString("0.0") }); //조명에너지요구량
-                    __data2[144].Add(new { idx = i, val = (공조요2 / 순바닥면적2).ToString("0.0") }); //공조에너지요구량
+                    __data2[140].Add(new { idx = i, val = 면적당(난방요2, 부문면적2[0]).ToString("0.0") }); //난방에너지요구량
+                    __data2[141].Add(new { idx = i, val = 면적당(냉방요2, 부문면적2[1]).ToString("0.0") }); //냉방에너지요구량
+                    __data2[142].Add(new { idx = i, val = 면적당(급탕요2, 부문면적2[2]).ToString("0.0") }); //급탕에너지요구량
+                    __data2[143].Add(new { idx = i, val = 면적당(조명요2, 부문면적2[3]).ToString("0.0") }); //조명에너지요구량
+                    __data2[144].Add(new { idx = i, val = 면적당(공조요2, 부문면적2[4]).ToString("0.0") }); //공조에너지요구량
                     __data2[145].Add(new { idx = i, val = 순바닥면적2.ToString("0.00") }); //순바닥면적
                     __data2[146].Add(new { idx = i, val = 요구량합계2.ToString("#,##0") }); //요구량합계
 
@@ -2785,8 +3367,9 @@ namespace main.contents.Result.Building_Report
 
                     double 난방소 = 0, 냉방소 = 0, 급탕소 = 0, 조명소 = 0, 공조소 = 0, 소요량합계 = 0; //단위면적당값
                     double tCO2 = 0, TOE = 0, 연간1차 = 0;
-                    double 난방1차 = 0, 냉방1차 = 0, 급탕1차 = 0, 조명1차 = 0, 공조1차 = 0, 전기1차 = 0, 열1차 = 0, 총소요1차 = 0;
-                    double[] 난방1 = new double[12], 냉방1 = new double[12], 급탕1 = new double[12], 조명1 = new double[12], 공조1 = new double[12], 신재생1 = new double[12], 전기1 = new double[12], 열1 = new double[12], 총소요1 = new double[12];
+                    double 난방1차 = 0, 냉방1차 = 0, 급탕1차 = 0, 조명1차 = 0, 공조1차 = 0;
+                    double 일차소요량 = 0, 전기생산 = 0, 열생산 = 0, 자립률 = 0;
+                    double[] 난방1 = new double[12], 냉방1 = new double[12], 급탕1 = new double[12], 조명1 = new double[12], 공조1 = new double[12];
 
                     {
                        
@@ -2865,19 +3448,16 @@ namespace main.contents.Result.Building_Report
                         TOE = 연간전기 * 0.00023 + 연간가스 / 38.9 / 0.277778 * 0.00103;
                         연간1차 = 연간전기 * 2.75 + 연간가스 * 1.1;
 
-                        소요량합계 += 난방소 + 냉방소 + 급탕소 + 조명소 + 공조소;
-                        난방소 = 난방소 / 순바닥면적;
-                        냉방소 = 냉방소 / 순바닥면적;
-                        급탕소 = 급탕소 / 순바닥면적;
-                        조명소 = 조명소 / 순바닥면적;
-                        공조소 = 공조소 / 순바닥면적;
-                        소요량합계 = 소요량합계 / 순바닥면적;
+                        난방소 = 면적당(난방소, 부문면적[0]);
+                        냉방소 = 면적당(냉방소, 부문면적[1]);
+                        급탕소 = 면적당(급탕소, 부문면적[2]);
+                        조명소 = 면적당(조명소, 부문면적[3]);
+                        공조소 = 면적당(공조소, 부문면적[4]);
+                        소요량합계 = 난방소 + 냉방소 + 급탕소 + 조명소 + 공조소;
 
                         //1차에너지소요량 계산식: 지역난방,전기,가스,기름 [임시작성]
                         for (int mth = 0; mth < 12; mth++)
                         {
-                            string[][] RES1 = Program.DB.getValue(DB.type.ProjDB, "RESystem_Result", "SUM(총에너지)", "생산유형='전기'and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
-                            string[][] RES2 = Program.DB.getValue(DB.type.ProjDB, "RESystem_Result", "SUM(총에너지)", "생산유형='열'and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi1 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='전기' and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi2 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "(연료='가스' OR 연료='기름')  and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi3 = Program.DB.getValue(DB.type.ProjDB, "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='지역난방' and 월 ='" + (mth + 1).ToString() + "월'");
@@ -2888,11 +3468,6 @@ namespace main.contents.Result.Building_Report
                                 급탕1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75;
                                 조명1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75;
                                 공조1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75;
-                                if (RES1.Length > 0 && RES1[0][0] != "")
-                                {
-                                    전기1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75;
-                                }
-                                총소요1[mth] = double.IsNaN((Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75) ? 0 : (Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75;
                             }
                             if (Fi2.Length > 0)
                             {
@@ -2901,11 +3476,6 @@ namespace main.contents.Result.Building_Report
                                 급탕1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][2]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][2]) * 1.1;
                                 조명1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][3]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][3]) * 1.1;
                                 공조1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][4]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][4]) * 1.1;
-                                if (RES2.Length > 0 && RES2[0][0] != "")
-                                {
-                                    열1[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1;
-                                }
-                                총소요1[mth] = double.IsNaN(총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1) ? 0 : 총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1;
                             }
                             if (Fi3.Length > 0)
                             {
@@ -2914,7 +3484,6 @@ namespace main.contents.Result.Building_Report
                                 급탕1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][2]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][2]) * 0.728;
                                 조명1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][3]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][3]) * 0.728;
                                 공조1[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][4]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][4]) * 0.728;
-                                총소요1[mth] = double.IsNaN(총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728) ? 0 : 총소요1[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728;
                             }
                         }
 
@@ -2925,23 +3494,30 @@ namespace main.contents.Result.Building_Report
                             급탕1차 += 급탕1[g];
                             조명1차 += 조명1[g];
                             공조1차 += 공조1[g];
-                            전기1차 += 전기1[g];
-                            열1차 += 열1[g];
-                            총소요1차 += 총소요1[g];
                         }
 
-                        __data[155].Add(new { idx = i, val = (난방1차 / 순바닥면적).ToString("0.0") });
-                        __data[156].Add(new { idx = i, val = (냉방1차 / 순바닥면적).ToString("0.0") });
-                        __data[157].Add(new { idx = i, val = (급탕1차 / 순바닥면적).ToString("0.0") });
-                        __data[158].Add(new { idx = i, val = (조명1차 / 순바닥면적).ToString("0.0") });
-                        __data[159].Add(new { idx = i, val = (공조1차 / 순바닥면적).ToString("0.0") });
-                        __data[160].Add(new { idx = i, val = (총소요1차 / 순바닥면적).ToString("#,##0") });
-                        __data[161].Add(new { idx = i, val = (전기1차 / 순바닥면적).ToString("#,##0") });
-                        __data[162].Add(new { idx = i, val = (열1차 / 순바닥면적).ToString("#,##0") });
-                        __data[163].Add(new { idx = i, val = ((전기1차 + 열1차) / 총소요1차).ToString("P1") });
+                        // 1차에너지소요량 = Σ(부문 1차 소요량 ÷ 부문 공간 바닥면적), 자립률 = 순생산 ÷ 일차총소요량(신재생 차감 전)
+                        double[] 신재생1차 = Calc_신재생1차(번호[i][0]);
+                        일차소요량 = 면적당(난방1차, 부문면적[0]) + 면적당(냉방1차, 부문면적[1]) + 면적당(급탕1차, 부문면적[2]) + 면적당(조명1차, 부문면적[3]) + 면적당(공조1차, 부문면적[4]);
+                        전기생산 = 면적당(신재생1차[0], 부문면적[5]);
+                        열생산 = 면적당(신재생1차[1], 부문면적[5]);
+                        double 순생산 = 면적당(신재생1차[0] + 신재생1차[1] - 신재생1차[2], 부문면적[5]);
+                        double 일차총소요량 = Calc_일차총소요량(번호[i][0], 부문면적);
+                        자립률 = 일차총소요량 > 0 ? 순생산 / 일차총소요량 : 0;
+
+                        __data[155].Add(new { idx = i, val = 면적당(난방1차, 부문면적[0]).ToString("0.0") });
+                        __data[156].Add(new { idx = i, val = 면적당(냉방1차, 부문면적[1]).ToString("0.0") });
+                        __data[157].Add(new { idx = i, val = 면적당(급탕1차, 부문면적[2]).ToString("0.0") });
+                        __data[158].Add(new { idx = i, val = 면적당(조명1차, 부문면적[3]).ToString("0.0") });
+                        __data[159].Add(new { idx = i, val = 면적당(공조1차, 부문면적[4]).ToString("0.0") });
+                        __data[160].Add(new { idx = i, val = 일차소요량.ToString("#,##0") });
+                        __data[161].Add(new { idx = i, val = 전기생산.ToString("#,##0") });
+                        __data[162].Add(new { idx = i, val = 열생산.ToString("#,##0") });
+                        __data[163].Add(new { idx = i, val = 자립률.ToString("P1") });
+                        __data[165].Add(new { idx = i, val = 일차총소요량.ToString("#,##0") });
 
 
-                        탄소배출량 = tCO2 / 순바닥면적 * 1000;
+                        탄소배출량 = 면적당(tCO2, 부문면적[5]) * 1000;
                         __data[147].Add(new { idx = i, val = 탄소배출량.ToString("0.00") });
                         __data[148].Add(new { idx = i, val = 순바닥면적.ToString("0.00") });
 
@@ -2953,11 +3529,11 @@ namespace main.contents.Result.Building_Report
                         __data[154].Add(new { idx = i, val = 소요량합계.ToString("#,##0") });
 
                         __data[43].Add(new { idx = i, val = (연간소요량).ToString("#,##0") });
-                        __data[44].Add(new { idx = i, val = (연간소요량 / 순바닥면적).ToString("0.0") });
+                        __data[44].Add(new { idx = i, val = 소요량합계.ToString("0.0") });
                         __data[45].Add(new { idx = i, val = tCO2.ToString("0.0") });
                         __data[46].Add(new { idx = i, val = TOE.ToString("0.0") });
                         __data[53].Add(new { idx = i, val = (연간1차).ToString("#,##0") });
-                        __data[54].Add(new { idx = i, val = (연간1차 / 순바닥면적).ToString("0.0") });
+                        __data[54].Add(new { idx = i, val = 일차소요량.ToString("0.0") });
                         ////////////////////////////////////////////////////////////////////
                         data.Add(new { cname = "qh_mth", data = __data[36] }); //난방에너지소요량
                         data.Add(new { cname = "qc_mth", data = __data[37] }); //냉방에너지소요량
@@ -2992,21 +3568,11 @@ namespace main.contents.Result.Building_Report
                         data.Add(new { cname = "elecprod", data = __data[161] }); //1차전기에너지생산량
                         data.Add(new { cname = "heatprod", data = __data[162] }); //1차열에너지생산량
                         data.Add(new { cname = "rer", data = __data[163] }); //자립률
+                        data.Add(new { cname = "totpri", data = __data[165] }); //1차에너지 총소요량
 
                         //에너지등급
 
-                        string 등급;
-                        if (총소요1차 / 순바닥면적 <= 140)
-                        {
-                            if ((전기1차 + 열1차) / 총소요1차 < 0.2) 등급 = "none";
-                            else if ((전기1차 + 열1차) / 총소요1차 < 0.4) 등급 = "ZEB 5등급";
-                            else if ((전기1차 + 열1차) / 총소요1차 < 0.6) 등급 = "ZEB 4등급";
-                            else if ((전기1차 + 열1차) / 총소요1차 < 0.8) 등급 = "ZEB 3등급";
-                            else if ((전기1차 + 열1차) / 총소요1차 < 1) 등급 = "ZEB 2등급";
-                            else if ((전기1차 + 열1차) / 총소요1차 >= 1) 등급 = "ZEB 1등급";
-                            else 등급 = "None";
-                        }
-                        else 등급 = "None";
+                        string 등급 = ZEB등급(번호[i][0], 일차소요량, 자립률);
 
                         __data[180].Add(new { idx = i, val = 등급 });
                         data.Add(new { cname = "zebLevel", data = __data[180] }); //등급
@@ -3056,8 +3622,9 @@ namespace main.contents.Result.Building_Report
 
                     double 난방소2 = 0, 냉방소2 = 0, 급탕소2 = 0, 조명소2 = 0, 공조소2 = 0, 소요량합계2 = 0; //단위면적당값
                     double tCO22 = 0, TOE2 = 0, 연간1차2 = 0;
-                    double 난방1차2 = 0, 냉방1차2 = 0, 급탕1차2 = 0, 조명1차2 = 0, 공조1차2 = 0, 전기1차2 = 0, 열1차2 = 0, 총소요1차2 = 0;
-                    double[] 난방12 = new double[12], 냉방12 = new double[12], 급탕12 = new double[12], 조명12 = new double[12], 공조12 = new double[12], 신재생12 = new double[12], 전기12 = new double[12], 열12 = new double[12], 총소요12 = new double[12];
+                    double 난방1차2 = 0, 냉방1차2 = 0, 급탕1차2 = 0, 조명1차2 = 0, 공조1차2 = 0;
+                    double 일차소요량2 = 0, 전기생산2 = 0, 열생산2 = 0, 자립률2 = 0;
+                    double[] 난방12 = new double[12], 냉방12 = new double[12], 급탕12 = new double[12], 조명12 = new double[12], 공조12 = new double[12];
                     {
                     
                         for (int mth = 0; mth < 12; mth++)
@@ -3129,19 +3696,16 @@ namespace main.contents.Result.Building_Report
                         TOE2 = 연간전기2 * 0.00023 + 연간가스2 / 38.9 / 0.277778 * 0.00103;
                         연간1차2 = 연간전기2 * 2.75 + 연간가스2 * 1.1;
 
-                        소요량합계2 += 난방소2 + 냉방소2 + 급탕소2 + 조명소2 + 공조소2;
-                        난방소2 = 난방소2 / 순바닥면적2;
-                        냉방소2 = 냉방소2 / 순바닥면적2;
-                        급탕소2 = 급탕소2 / 순바닥면적2;
-                        조명소2 = 조명소2 / 순바닥면적2;
-                        공조소2 = 공조소2 / 순바닥면적2;
-                        소요량합계2 = 소요량합계2 / 순바닥면적2;
+                        난방소2 = 면적당(난방소2, 부문면적2[0]);
+                        냉방소2 = 면적당(냉방소2, 부문면적2[1]);
+                        급탕소2 = 면적당(급탕소2, 부문면적2[2]);
+                        조명소2 = 면적당(조명소2, 부문면적2[3]);
+                        공조소2 = 면적당(공조소2, 부문면적2[4]);
+                        소요량합계2 = 난방소2 + 냉방소2 + 급탕소2 + 조명소2 + 공조소2;
 
                         //1차에너지소요량 계산식: 지역난방,전기,가스,기름 [임시작성]
                         for (int mth = 0; mth < 12; mth++)
                         {
-                            string[][] RES1 = Program.DB.getValue(res[0][0], "RESystem_Result", "SUM(총에너지)", "생산유형='전기'and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
-                            string[][] RES2 = Program.DB.getValue(res[0][0], "RESystem_Result", "SUM(총에너지)", "생산유형='열'and 생산소비='생산' and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi1 = Program.DB.getValue(res[0][0], "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='전기' and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi2 = Program.DB.getValue(res[0][0], "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "(연료='가스' OR 연료='기름')  and 월 ='" + (mth + 1).ToString() + "월'");
                             string[][] Fi3 = Program.DB.getValue(res[0][0], "FinalEnergy_Result", "난방,냉방,급탕,조명,공조,신재생에너지,총에너지소요량,기저에너지", "연료='지역난방' and 월 ='" + (mth + 1).ToString() + "월'");
@@ -3152,11 +3716,6 @@ namespace main.contents.Result.Building_Report
                                 급탕12[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][2]) * 2.75;
                                 조명12[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][3]) * 2.75;
                                 공조12[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(Fi1[0][4]) * 2.75;
-                                if (RES1.Length > 0 && RES1[0][0] != "")
-                                {
-                                    전기12[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75) ? 0 : Program.UTIL.ToDoubleOrZero(RES1[0][0]) * 2.75;
-                                }
-                                총소요12[mth] = double.IsNaN((Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75) ? 0 : (Program.UTIL.ToDoubleOrZero(Fi1[0][6]) - Program.UTIL.ToDoubleOrZero(Fi1[0][7])) * 2.75;
                             }
                             if (Fi2.Length > 0)
                             {
@@ -3165,11 +3724,6 @@ namespace main.contents.Result.Building_Report
                                 급탕12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][2]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][2]) * 1.1;
                                 조명12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][3]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][3]) * 1.1;
                                 공조12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi2[0][4]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(Fi2[0][4]) * 1.1;
-                                if (RES2.Length > 0 && RES2[0][0] != "")
-                                {
-                                    열12[mth] = double.IsNaN(Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1) ? 0 : Program.UTIL.ToDoubleOrZero(RES2[0][0]) * 1.1;
-                                }
-                                총소요12[mth] = double.IsNaN(총소요12[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1) ? 0 : 총소요12[mth] + (Program.UTIL.ToDoubleOrZero(Fi2[0][6]) - Program.UTIL.ToDoubleOrZero(Fi2[0][7])) * 1.1;
                             }
                             if (Fi3.Length > 0)
                             {
@@ -3178,7 +3732,6 @@ namespace main.contents.Result.Building_Report
                                 급탕12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][2]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][2]) * 0.728;
                                 조명12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][3]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][3]) * 0.728;
                                 공조12[mth] += double.IsNaN(Program.UTIL.ToDoubleOrZero(Fi3[0][4]) * 0.728) ? 0 : Program.UTIL.ToDoubleOrZero(Fi3[0][4]) * 0.728;
-                                총소요12[mth] = double.IsNaN(총소요12[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728) ? 0 : 총소요12[mth] + (Program.UTIL.ToDoubleOrZero(Fi3[0][6]) - Program.UTIL.ToDoubleOrZero(Fi3[0][7])) * 0.728;
                             }
                         }
 
@@ -3189,23 +3742,30 @@ namespace main.contents.Result.Building_Report
                             급탕1차2 += 급탕12[g];
                             조명1차2 += 조명12[g];
                             공조1차2 += 공조12[g];
-                            전기1차2 += 전기12[g];
-                            열1차2 += 열12[g];
-                            총소요1차2 += 총소요12[g];
                         }
 
-                        __data2[155].Add(new { idx = i, val = (난방1차2 / 순바닥면적2).ToString("0.0") });
-                        __data2[156].Add(new { idx = i, val = (냉방1차2 / 순바닥면적2).ToString("0.0") });
-                        __data2[157].Add(new { idx = i, val = (급탕1차2/ 순바닥면적2).ToString("0.0") });
-                        __data2[158].Add(new { idx = i, val = (조명1차2 / 순바닥면적2).ToString("0.0") });
-                        __data2[159].Add(new { idx = i, val = (공조1차2 / 순바닥면적2).ToString("0.0") });
-                        __data2[160].Add(new { idx = i, val = (총소요1차2 / 순바닥면적2).ToString("#,##0") });
-                        __data2[161].Add(new { idx = i, val = (전기1차2 / 순바닥면적2).ToString("#,##0") });
-                        __data2[162].Add(new { idx = i, val = (열1차2 / 순바닥면적2).ToString("#,##0") });
-                        __data2[163].Add(new { idx = i, val = ((전기1차2 + 열1차2) / 총소요1차2).ToString("P1") });
+                        // 1차에너지소요량 = Σ(부문 1차 소요량 ÷ 부문 공간 바닥면적), 자립률 = 순생산 ÷ 일차총소요량(신재생 차감 전)
+                        double[] 신재생1차2 = Calc_신재생1차(res[0][0]);
+                        일차소요량2 = 면적당(난방1차2, 부문면적2[0]) + 면적당(냉방1차2, 부문면적2[1]) + 면적당(급탕1차2, 부문면적2[2]) + 면적당(조명1차2, 부문면적2[3]) + 면적당(공조1차2, 부문면적2[4]);
+                        전기생산2 = 면적당(신재생1차2[0], 부문면적2[5]);
+                        열생산2 = 면적당(신재생1차2[1], 부문면적2[5]);
+                        double 순생산2 = 면적당(신재생1차2[0] + 신재생1차2[1] - 신재생1차2[2], 부문면적2[5]);
+                        double 일차총소요량2 = Calc_일차총소요량(res[0][0], 부문면적2);
+                        자립률2 = 일차총소요량2 > 0 ? 순생산2 / 일차총소요량2 : 0;
+
+                        __data2[155].Add(new { idx = i, val = 면적당(난방1차2, 부문면적2[0]).ToString("0.0") });
+                        __data2[156].Add(new { idx = i, val = 면적당(냉방1차2, 부문면적2[1]).ToString("0.0") });
+                        __data2[157].Add(new { idx = i, val = 면적당(급탕1차2, 부문면적2[2]).ToString("0.0") });
+                        __data2[158].Add(new { idx = i, val = 면적당(조명1차2, 부문면적2[3]).ToString("0.0") });
+                        __data2[159].Add(new { idx = i, val = 면적당(공조1차2, 부문면적2[4]).ToString("0.0") });
+                        __data2[160].Add(new { idx = i, val = 일차소요량2.ToString("#,##0") });
+                        __data2[161].Add(new { idx = i, val = 전기생산2.ToString("#,##0") });
+                        __data2[162].Add(new { idx = i, val = 열생산2.ToString("#,##0") });
+                        __data2[163].Add(new { idx = i, val = 자립률2.ToString("P1") });
+                        __data2[165].Add(new { idx = i, val = 일차총소요량2.ToString("#,##0") });
 
 
-                        탄소배출량2 = tCO22 / 순바닥면적2 * 1000;
+                        탄소배출량2 = 면적당(tCO22, 부문면적2[5]) * 1000;
                         __data2[147].Add(new { idx = i, val = 탄소배출량2.ToString("0.00") });
                         __data2[148].Add(new { idx = i, val = 순바닥면적2.ToString("0.00") });
 
@@ -3217,11 +3777,11 @@ namespace main.contents.Result.Building_Report
                         __data2[154].Add(new { idx = i, val = 소요량합계2.ToString("#,##0") });
 
                         __data2[43].Add(new { idx = i, val = (연간소요량2).ToString("#,##0") });
-                        __data2[44].Add(new { idx = i, val = (연간소요량2 / 순바닥면적2).ToString("0.0") });
+                        __data2[44].Add(new { idx = i, val = 소요량합계2.ToString("0.0") });
                         __data2[45].Add(new { idx = i, val = tCO22.ToString("0.0") });
                         __data2[46].Add(new { idx = i, val = TOE2.ToString("0.0") });
                         __data2[53].Add(new { idx = i, val = (연간1차2).ToString("#,##0") });
-                        __data2[54].Add(new { idx = i, val = (연간1차2 / 순바닥면적2).ToString("0.0") });
+                        __data2[54].Add(new { idx = i, val = 일차소요량2.ToString("0.0") });
                         ////////////////////////////////////////////////////////////////////
                         data.Add(new { cname = "qfa2", data = __data2[43] });
                         data.Add(new { cname = "qfa_area2", data = __data2[44] });
@@ -3249,6 +3809,7 @@ namespace main.contents.Result.Building_Report
                         data.Add(new { cname = "elecprod2", data = __data2[161] }); //1차전기에너지생산량
                         data.Add(new { cname = "heatprod2", data = __data2[162] }); //1차열에너지생산량
                         data.Add(new { cname = "rer2", data = __data2[163] }); //자립률
+                        data.Add(new { cname = "totpri2", data = __data2[165] }); //1차에너지 총소요량
 
                     }
                     #endregion
@@ -3262,16 +3823,16 @@ namespace main.contents.Result.Building_Report
                     __saving[2].Add(new { idx = i, val = (탄소배출량2 - 탄소배출량).ToString("0.00") });
 
 
-                    __saving[3].Add(new { idx = i, val =((난방1차2 / 순바닥면적2) - (난방1차 / 순바닥면적)).ToString("0.0") });
-                    __saving[4].Add(new { idx = i, val = ((냉방1차2 / 순바닥면적2) - (냉방1차 / 순바닥면적)).ToString("0.0") });
-                    __saving[5].Add(new { idx = i, val = ((급탕1차2 / 순바닥면적2) - (급탕1차 / 순바닥면적)).ToString("0.0") });
-                    __saving[6].Add(new { idx = i, val = ((조명1차2 / 순바닥면적2) - (조명1차 / 순바닥면적)).ToString("0.0") });
-                    __saving[7].Add(new { idx = i, val = ((공조1차2 / 순바닥면적2) - (공조1차 / 순바닥면적)).ToString("0.0") });
-                    __saving[8].Add(new { idx = i, val = ((총소요1차2 / 순바닥면적2) - (총소요1차 / 순바닥면적)).ToString("0.0") });
+                    __saving[3].Add(new { idx = i, val = (면적당(난방1차2, 부문면적2[0]) - 면적당(난방1차, 부문면적[0])).ToString("0.0") });
+                    __saving[4].Add(new { idx = i, val = (면적당(냉방1차2, 부문면적2[1]) - 면적당(냉방1차, 부문면적[1])).ToString("0.0") });
+                    __saving[5].Add(new { idx = i, val = (면적당(급탕1차2, 부문면적2[2]) - 면적당(급탕1차, 부문면적[2])).ToString("0.0") });
+                    __saving[6].Add(new { idx = i, val = (면적당(조명1차2, 부문면적2[3]) - 면적당(조명1차, 부문면적[3])).ToString("0.0") });
+                    __saving[7].Add(new { idx = i, val = (면적당(공조1차2, 부문면적2[4]) - 면적당(공조1차, 부문면적[4])).ToString("0.0") });
+                    __saving[8].Add(new { idx = i, val = (일차소요량2 - 일차소요량).ToString("0.0") });
 
-                    __saving[9].Add(new { idx = i, val = ((전기1차 / 순바닥면적) - (전기1차2 / 순바닥면적2)).ToString("#,##0") });
-                    __saving[10].Add(new { idx = i, val = ((열1차 / 순바닥면적) - (열1차2 / 순바닥면적2)).ToString("#,##0") });
-                    __saving[11].Add(new { idx = i, val = (((전기1차 + 열1차) / 총소요1차) - ((전기1차2 + 열1차2) / 총소요1차2)).ToString("P1") });
+                    __saving[9].Add(new { idx = i, val = (전기생산 - 전기생산2).ToString("#,##0") });
+                    __saving[10].Add(new { idx = i, val = (열생산 - 열생산2).ToString("#,##0") });
+                    __saving[11].Add(new { idx = i, val = (자립률 - 자립률2).ToString("P1") });
 
 
                     data.Add(new { cname = "tco2_saving", data = __saving[0] });
@@ -3289,6 +3850,7 @@ namespace main.contents.Result.Building_Report
 
                     #endregion 
                     items.Add("MainReport_After.html");
+                    charts += "," + Report_EnergyDetail(items, data);
                     s = System.Text.Json.JsonSerializer.Serialize(items.ToArray());
                     s2 = System.Text.Json.JsonSerializer.Serialize(data.ToArray());
                     System.Text.Json.JsonSerializer.Serialize(__data[10].ToArray());

@@ -1667,15 +1667,16 @@ namespace main
             {
                 MTH = (mth + 1).ToString() + "월";
                 Program.DB.setValue(DB.type.ProjDB, "FinalEnergy_Result", "프로젝트번호,프로젝트유형,번호,월,연료," +
-                    "난방,냉방,급탕,조명,공조,기저에너지,신재생에너지,총에너지소요량",
+                    "난방,냉방,급탕,조명,공조,기저에너지,신재생에너지,총에너지소요량,난방_차감전,냉방_차감전,급탕_차감전,조명_차감전,공조_차감전",
                     "'" + 프로젝트유형[0][1] + "','" + 프로젝트유형[0][0] + "','" + PNum[0][0] + "','" + MTH + "','" + "전기" + "','" +
                     final1.Qhf_elec[mth] + "','" + final1.Qcf_elec[mth] + "','" + final1.Qwf_elec[mth] + "','" + final1.Qlf_elec[mth] + "','" +
-                    final1.Qvf_elec[mth] + "','" + final1.Qbase_elec[mth] + "','" + final1.Qreg_elec_tot[mth] + "','" + Math.Max( final1.Qf_elec_tot_mth[mth],0)
+                    final1.Qvf_elec[mth] + "','" + final1.Qbase_elec[mth] + "','" + final1.Qreg_elec_tot[mth] + "','" + Math.Max( final1.Qf_elec_tot_mth[mth],0) + "','" + final1.Qhf_elec_차감전[mth] + "','" + final1.Qcf_elec_차감전[mth] + "','" + final1.Qwf_elec_차감전[mth] + "','" + final1.Qlf_elec_차감전[mth] + "','" + final1.Qvf_elec_차감전[mth]
                     + "'", "번호,월,연료"); 
 
             }
 
             double Qhf_elec_a = 0, Qcf_elec_a = 0, Qwf_elec_a = 0, Qlf_elec_a = 0, Qvf_elec_a = 0, Qbase_elec_a = 0, Qreg_elec_a =0, Qf_elec_tot_a = 0;
+            double Qhf_elec_차감전_a = 0, Qcf_elec_차감전_a = 0, Qwf_elec_차감전_a = 0, Qlf_elec_차감전_a = 0, Qvf_elec_차감전_a = 0;
 
             for (int mth = 0; mth < 12; mth++)
             {
@@ -1687,12 +1688,17 @@ namespace main
                 Qreg_elec_a += final1.Qreg_elec_tot[mth];
                 Qf_elec_tot_a += Math.Max(0, final1.Qf_elec_tot_mth[mth]);
                 Qbase_elec_a += final1.Qbase_elec[mth];
+                Qhf_elec_차감전_a += final1.Qhf_elec_차감전[mth];
+                Qcf_elec_차감전_a += final1.Qcf_elec_차감전[mth];
+                Qwf_elec_차감전_a += final1.Qwf_elec_차감전[mth];
+                Qlf_elec_차감전_a += final1.Qlf_elec_차감전[mth];
+                Qvf_elec_차감전_a += final1.Qvf_elec_차감전[mth];
             }
             Program.DB.setValue(DB.type.ProjDB, "FinalEnergy_Result", "프로젝트번호,프로젝트유형,번호,월,연료," +
-                     "난방,냉방,급탕,조명,공조,기저에너지,신재생에너지,총에너지소요량",
+                     "난방,냉방,급탕,조명,공조,기저에너지,신재생에너지,총에너지소요량,난방_차감전,냉방_차감전,급탕_차감전,조명_차감전,공조_차감전",
                      "'" + 프로젝트유형[0][1] + "','" + 프로젝트유형[0][0] + "','" + PNum[0][0] + "','" + "연간" + "','" + "전기" + "','" +
                      Qhf_elec_a + "','" + Qcf_elec_a + "','" + Qwf_elec_a + "','" + Qlf_elec_a + "','" +
-                     Qvf_elec_a + "','" + Qbase_elec_a + "','" + Qreg_elec_a + "','" + Qf_elec_tot_a
+                     Qvf_elec_a + "','" + Qbase_elec_a + "','" + Qreg_elec_a + "','" + Qf_elec_tot_a + "','" + Qhf_elec_차감전_a + "','" + Qcf_elec_차감전_a + "','" + Qwf_elec_차감전_a + "','" + Qlf_elec_차감전_a + "','" + Qvf_elec_차감전_a
                      + "'", "번호,월,연료");
             #endregion
             #region 가스
