@@ -987,6 +987,8 @@ namespace main.contents
             U_textBox.TabIndex = 66;
             U_textBox.TextAlign = HorizontalAlignment.Center;
             U_textBox.TextChanged += U_textBox_TextChanged;
+            U_textBox.Enter += U_textBox_Enter;
+            U_textBox.Leave += U_textBox_Leave;
             // 
             // U_label
             // 

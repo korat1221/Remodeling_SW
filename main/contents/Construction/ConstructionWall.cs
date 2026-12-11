@@ -508,6 +508,22 @@ namespace main.contents
             }
         }
 
+        // 진단 열관류율 직접입력: 클릭하면 숫자만 남기고, 나가면 단위를 다시 붙인다.
+        private void U_textBox_Enter(object sender, EventArgs e)
+        {
+            if (UMethod == "진단" && Uvalue > 0)
+            {
+                U_textBox.Text = string.Format("{0:F3}", Uvalue);
+            }
+        }
+        private void U_textBox_Leave(object sender, EventArgs e)
+        {
+            if (UMethod == "진단" && Uvalue > 0)
+            {
+                U_textBox.Text = string.Format("{0:F3}", Uvalue) + " W/(m" + Program.UTIL.Subscript(2, true) + "∙K)";
+            }
+        }
+
 
         private void DiIndi_comboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
