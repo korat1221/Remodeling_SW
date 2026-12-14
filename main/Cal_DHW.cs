@@ -358,10 +358,7 @@ namespace main
                 ArrayList arr = new ArrayList();
                 arr = Split_(Value[0][0].ToString());
                 StorageUse = arr[0].ToString();
-                if (arr.Count > 1)
-                {
-                    StorageInstall = arr[1].ToString();
-                }
+                StorageInstall = arr.Count > 1 ? arr[1].ToString() : null;
                 StoragePumpUse = Value[0][1].ToString();
                 StoragePump = Value[0][2].ToString();
                 if (Value[0][3] != null && Value[0][3] != "")
@@ -682,7 +679,7 @@ namespace main
                 }
                fcon = 1;
             }
-            else if (StorageInstall == "생산설비와 같은실")
+            else if (StorageInstall == "생산설비와 동일실" || StorageInstall == "생산설비와 같은실")
             {
                 fcon = 1.2;
                 for(int mth = 0; mth < 12; mth++)
