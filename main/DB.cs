@@ -380,8 +380,6 @@ namespace main
                 return caches[dbType][query];
             }
 
-            string s = QuerySQL((int)dbType, query);
-
             string[][] ret = JsonConvert.DeserializeObject<string[][]>(QuerySQL((int)dbType, query));
 
             if (ret.Length > 0)
