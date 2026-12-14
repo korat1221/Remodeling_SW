@@ -676,7 +676,7 @@ namespace main.contents.Result
             string pumpUse = form[0][3];
             string supply1 = form[0][4];
             string supply2 = form[0][5];
-            string storageUse = form[0][6];
+            string storageUse = form[0][6]?.Split('+')[0];
             string storagePumpUse = form[0][7];
 
             AddDbImage("항목유형 = '분배설비' And 설비유형 = '메인'", 0, 0, 900, 290);
