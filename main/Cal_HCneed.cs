@@ -1659,11 +1659,11 @@ namespace main
             while (++i < zoneWin.Count)
             {
                 Window zonewin = (Window)zoneWin[i];
+                string[][] Shade = Program.DB.querySQL(DB.type.ProjDB, "SELECT 음영계수 FROM Shade_3D WHERE 유형 = '최종음영' AND 번호 = '" + zonewin.Num() + "' ORDER BY 월*1 ASC");
                 for (int mth = 0; mth < 12; mth++)
                 {
-                    string[][] Shade = Program.DB.querySQL(DB.type.ProjDB, "Select a.음영계수 From Shade_3D AS a INNER JOIN ZoneEnvelope_3D AS b on a.번호 = b.아이디 where b.번호= '" + zonewin.Num() + "' And 유형 ='최종음영' And 월 = '" + (mth + 1).ToString() + "월'");
-                    if (Shade.Length > 0)
-                    { zoneWins_Fs[i, mth] = Program.UTIL.ToDoubleOrZero(Shade[0][0]); }
+                    if (Shade.Length == 12)
+                    { zoneWins_Fs[i, mth] = Program.UTIL.ToDoubleOrZero(Shade[mth][0]); }
                     else
                     {
                         zoneWins_Fs[i, mth] = 1;
@@ -1784,11 +1784,11 @@ namespace main
                 while (++i < zoneCW.Count)
                 {
                     CW zonecw = (CW)zoneCW[i];
+                    string[][] Shade = Program.DB.querySQL(DB.type.ProjDB, "SELECT 음영계수 FROM Shade_3D WHERE 유형 = '최종음영' AND 번호 = '" + zonecw.Num() + "' ORDER BY 월*1 ASC");
                     for (int mth = 0; mth < 12; mth++)
                     {
-                        string[][] Shade = Program.DB.querySQL(DB.type.ProjDB, "Select a.음영계수 From Shade_3D AS a INNER JOIN ZoneEnvelope_3D AS b on a.번호 = b.아이디 where b.번호= '" + zonecw.Num() + "' And 유형 ='최종음영' And 월 = '" + (mth + 1).ToString() + "월'");
-                        if (Shade.Length > 0)
-                        { zoneCWs_Fs[i, mth] = Program.UTIL.ToDoubleOrZero(Shade[0][0]); }
+                        if (Shade.Length == 12)
+                        { zoneCWs_Fs[i, mth] = Program.UTIL.ToDoubleOrZero(Shade[mth][0]); }
                         else
                         {
                             zoneCWs_Fs[i, mth] = 1;

@@ -382,11 +382,11 @@ namespace main
                 //주변*상부*측면 음영계수 [월별상이]
                 if (WinNum != null)
                 {
+                    string[][] Shade = Program.DB.getValue(DB.type.ProjDB, "Shade_3D", "음영계수", "유형 = '최종음영' AND 번호 = '" + WinNum + "' ORDER BY 월*1 ASC");
                     for (int i = 0; i < 12; i++)
                     {
-                        string[][] Shade = Program.DB.getValue(DB.type.ProjDB, "Shade_3D", "음영계수", " 번호 = '" + WinNum + "' and 월 = '" + (i + 1) + "월'");
-                        if (Shade.Length > 0)
-                        { Zone_Ish[i] = Program.UTIL.ToDoubleOrZero(Shade[0][0]); }
+                        if (Shade.Length == 12)
+                        { Zone_Ish[i] = Program.UTIL.ToDoubleOrZero(Shade[i][0]); }
                     }
                 }
                 else
