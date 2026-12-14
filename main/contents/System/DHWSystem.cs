@@ -1681,8 +1681,8 @@ namespace main.contents
         {
             if (Slocation_ComboBox.SelectedItem != null)
             {
+                bool locationChanged = StorageInstall != Slocation_ComboBox.SelectedItem.ToString();
                 StorageInstall = Slocation_ComboBox.SelectedItem.ToString();
-                StorageUseInstall = StorageUse + "+" + StorageInstall;
                 if (StorageInstall == "생산설비와 다른실")
                 {
                     SPipe_dataGridView.Visible = true;
@@ -1693,8 +1693,10 @@ namespace main.contents
                 {
                     SPipe_dataGridView.Visible = false;
                     SPipe_panel.Visible = false;
-                    //DB 지움
-                    Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
+                    if (locationChanged && !string.IsNullOrEmpty(Num))
+                    {
+                        Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
+                    }
                 }
             }
         }
@@ -2423,6 +2425,11 @@ namespace main.contents
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,태양열번호,모듈개수,모듈방위,모듈기울기", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectSolar_nonsplit + "','" + SolarNum_nonsplit + "','" + SolarDirection_nonsplit + "','" + SolarDegree_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,지역난방번호", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectDH_nonsplit + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,펌프유무,펌프방식,펌프1종류,펌프2종류,펌프1밸브,펌프2밸브,펌프1제어,펌프2제어,펌프1대수,펌프2대수,펌프1유량,펌프2유량,펌프1양정,펌프2양정", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + PumpUse + "','" + PumpMethod + "','" + Pump1 + "','" + Pump2 + "','" + Pump1Valve + "','" + Pump2Valve + "','" + Pump1Control + "','" + Pump2Control + "','" + Pump1Num.ToString() + "','" + Pump2Num.ToString() + "','" + Pump1Volume.ToString() + "','" + Pump2Volume.ToString() + "','" + Pump1Head.ToString() + "','" + Pump2Head.ToString() + "'", "번호");
+            StorageUseInstall = StorageUse;
+            if (StorageUse == "축열탱크 있음")
+            {
+                StorageUseInstall = StorageUse + "+" + StorageInstall;
+            }
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,축열유무,축열펌프유무,축열펌프,축열용량,축열유형", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + StorageUseInstall + "','" + StoragePumpUse + "','" + StoragePump + "','" + Vs.ToString() + "','" + StorageType + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,배관유형,공급온도,환수온도", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + PipeType + "','" + theta_w_flw.ToString() + "','" + theta_w_ret.ToString() + "'", "번호");
             Program.DB.setValue(DB.type.ProjDB, "DHWSystem_Form", "번호,프로젝트유형,히트펌프번호,히트펌프제어방식,히트펌프대수", "'" + Num_textBox.Text + "','" + 프로젝트유형[0][0] + "','" + SelectHP_nonsplit + "','" + HPControl_nonsplit + "','" + HPNum_nonsplit + "'", "번호");
@@ -2486,6 +2493,7 @@ namespace main.contents
             Pump1Head = 0; Pump2Head = 0; Pump1Volume = 0; Pump2Volume = 0;
             Pump1Num = 0; Pump2Num = 0;
             StorageUse = null; StoragePumpUse = null; StoragePump = null; Vs = 0; StorageUseInstall = null; StorageInstall = null;
+            Slocation_ComboBox.SelectedItem = null;
             SelectZone_split.Clear(); SelectBoiler_split.Clear();
             PipeType = null; theta_w_flw = 0; theta_w_ret = 0;
             ZoneArea = 0;
@@ -2528,6 +2536,8 @@ namespace main.contents
 
 
             StorageUse_comboBox.SelectedItem = null;
+            StorageType_comboBox.SelectedItem = null;
+            StorageType = null;
             Vs_textBox.Text = null;
             StoragePump_comboBox.SelectedItem = null;
             StoragePump_textBox.Text = null;
@@ -2857,20 +2867,22 @@ namespace main.contents
                 else { Pump_dataGridView.Visible = false; }
             }
 
-            Value = Program.DB.getValue(DB.type.ProjDB, "DHWSystem_Form", "축열유무,축열펌프유무,축열펌프,축열용량", "번호 = '" + ID + "'");
+            Value = Program.DB.getValue(DB.type.ProjDB, "DHWSystem_Form", "축열유무,축열펌프유무,축열펌프,축열용량,축열유형", "번호 = '" + ID + "'");
             if (Value.Length > 0)
             {
                 StorageUseInstall = Value[0][0].ToString();
                 ArrayList arr = new ArrayList();
                 arr = Split_(StorageUseInstall);
                 StorageUse = arr[0].ToString();
-                if (arr.Count > 1)
+                StorageInstall = arr.Count > 1 ? arr[1].ToString() : null;
+                if (string.IsNullOrEmpty(StorageInstall) || StorageInstall == "생산설비와 같은실")
                 {
-                    StorageInstall = arr[1].ToString();
-                    Slocation_ComboBox.SelectedItem = StorageInstall;
+                    StorageInstall = "생산설비와 동일실";
                 }
-                else StorageInstall = null;
+                Slocation_ComboBox.SelectedItem = StorageInstall;
                 StorageUse_comboBox.SelectedItem = StorageUse;
+                ChangeIndex_StorageType_comboBox();
+                StorageType_comboBox.SelectedItem = Value[0][4];
                 //저장펌프내용 수정
                 StoragePumpUse = Value[0][1];
 
@@ -2891,19 +2903,6 @@ namespace main.contents
                 }
                 else StoragePump = null;
 
-                if (StorageInstall == "생산설비와 다른실")
-                {
-                    SPipe_dataGridView.Visible = true;
-                    SPipe_panel.Visible = true;
-                    Create_Pipe_Table(SPipe_dataGridView);
-                }
-                else
-                {
-                    SPipe_dataGridView.Visible = false;
-                    SPipe_panel.Visible = false;
-                    //DB 지움
-                    Program.DB.deleteValue(DB.type.ProjDB, "Distribution_Form", "번호 ='" + Num + "' AND 설비유형 = '급탕저장'");
-                }
 
                 if (Value[0][3] != null && Value[0][3] != "")
                 {
