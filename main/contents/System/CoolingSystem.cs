@@ -159,16 +159,6 @@ namespace main.contents
             CPump2_textBox.Visible = false;
             CPump2_button.Visible = false;
 
-            ce1Type_comboBox.Items.Clear();
-            ce2Type_comboBox.Items.Clear();
-
-            string[] ceType = Load_UserCE();
-            for (int i = 0; i < ceType.GetLength(0); i++) //구분으로 대류형, 방열기형, 구조체일체형...
-            {
-                ce1Type_comboBox.Items.Add(ceType[i]);
-                ce2Type_comboBox.Items.Add(ceType[i]);
-            }
-           
             label7.Text = "면적 [m" + Program.UTIL.Subscript(2, true) + "]";
             //배관단열
             Pipe_Diameter_ComboBox.Items.AddRange(new string[] { "표준", "직접" });
@@ -196,15 +186,16 @@ namespace main.contents
             }
             return list; ;
         }
-        private string[] Load_UserCE()
+        private void Load_UserCE()
         {
+            ce1Type_comboBox.Items.Clear();
+            ce2Type_comboBox.Items.Clear();
             string[][] Value = Program.DB.getValue_SameCheck(DB.type.ProjDB, "User_ce", "구분", "난방냉방= '냉방' or 난방냉방='냉난방'");
-            string[] ce = new string[Value.Length];
             for (int i = 0; i < Value.Length; i++)
             {
-                ce[i] = Value[i][0]; // 구분
+                ce1Type_comboBox.Items.Add(Value[i][0]);
+                ce2Type_comboBox.Items.Add(Value[i][0]);
             }
-            return ce;
         }
         //1. 명칭 작성
         private void CoolingSystemNameText_TextChanged(object sender, EventArgs e)
@@ -266,15 +257,19 @@ namespace main.contents
             if (type == "Zone")
             {
                 //ce1Type_ComboBox 항목 삭제
-                if (ce1Type_comboBox.Text != "공조기")
+                if (ce1Type_comboBox.Text != "공조형")
                 {
+                    ce1Type_comboBox.SelectedIndex = -1;
                     ce1Type_comboBox.Text = null;
+                    ce1Type = null;
                     ce1Label.Visible = false;
                     ce1Text.Text = null;
                 }
-                if (ce2Type_comboBox.Text != "공조기")
+                if (ce2Type_comboBox.Text != "공조형")
                 {
+                    ce2Type_comboBox.SelectedIndex = -1;
                     ce2Type_comboBox.Text = null;
+                    ce2Type = null;
                     ce2Label.Visible = false;
                     ce2Text.Text = null;
                 }
@@ -288,7 +283,7 @@ namespace main.contents
 
                     if (!row.IsNewRow)
                     {
-                        string 종류 = row.Cells[2].Value?.ToString(); // null 체크
+                        string 종류 = row.Cells[3].Value?.ToString(); // null 체크
 
                         if (종류 != "VAV유닛" && 종류 != "CAV유닛" && 종류 != "파워팬유닛")
                         {
@@ -300,15 +295,19 @@ namespace main.contents
             else if (type == "Ahu")
             {
                 //ce1Type_ComboBox 항목 삭제
-                if (ce1Type_comboBox.Text == "공조기")
+                if (ce1Type_comboBox.Text == "공조형")
                 {
+                    ce1Type_comboBox.SelectedIndex = -1;
                     ce1Type_comboBox.Text = null;
+                    ce1Type = null;
                     ce1Label.Visible = false;
                     ce1Text.Text = null;
                 }
-                if (ce2Type_comboBox.Text == "공조기")
+                if (ce2Type_comboBox.Text == "공조형")
                 {
+                    ce2Type_comboBox.SelectedIndex = -1;
                     ce2Type_comboBox.Text = null;
+                    ce2Type = null;
                     ce2Label.Visible = false;
                     ce2Text.Text = null;
                 }
@@ -322,7 +321,7 @@ namespace main.contents
 
                     if (!row.IsNewRow)
                     {
-                        string 종류 = row.Cells[2].Value?.ToString(); // null 체크
+                        string 종류 = row.Cells[3].Value?.ToString(); // null 체크
 
                         if (종류 == "VAV유닛" || 종류 == "CAV유닛" || 종류 == "파워팬유닛")
                         {
@@ -3719,6 +3718,7 @@ namespace main.contents
         public void LoadData(String ID) // 리스트에서 항목 더블 클릭시 - 뷰를 ID 의 getValue 값으로 채우기
         {
             reset();
+            Load_UserCE();
             NumTextBox.Text = ID;
             Num = ID;
 
@@ -4114,6 +4114,7 @@ namespace main.contents
         }
         public void ResetForm(String ID) // 리스트에서 추가 버튼 클릭시 - 뷰 초기화
         {
+            Load_UserCE();
             NumTextBox.Text = ID;
             Num = ID;
         }
