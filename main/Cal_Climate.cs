@@ -26,6 +26,9 @@ namespace main
         public double[] F1 = new double[hours_per_year]; // F1, 천공에서 태양 주변부 밝기계수[-]
         public double[] F2 = new double[hours_per_year]; // F2, 지평선 밝기계수[-]
 
+        public double Idir_tot; // Idir,tot, 직전 Cal_Itot() 호출의 총직달일사량[W/m2], ISO 52010-1 <식 37> — CALC.Cal_ItotMonthly()가 월별로 모아 음영계수 가중치로 씀
+        public double Idif_tot; // Idif,tot, 직전 Cal_Itot() 호출의 총산란일사량[W/m2], ISO 52010-1 <식 38>
+
         // f11,f12,f13,f21,f22,f23 — 청명도 매개변수(ε) 구간별, ISO 52010-1 <표 8> / Annex J-1 <표 2>
         // basedb_resystem.sqlite의 청명도밝기계수 테이블에서 로드(인덱스 1~8 순서, 8행 상한은 사실상 무한대인 9999)
         double[] BrightnessLimit = new double[8]; // 인덱스별 ε 상한
@@ -209,7 +212,7 @@ namespace main
         }
 
         // θsol,ic부터 Itot까지 전부 (beta_ic, gamma_ic, i) 매개변수가 동일해 하나로 묶음 — 2.2.2 식17, 2.2.3 식26·28,
-        // 2.2.4 식34, 2.2.5 식35~39. 월별 집계(◯70~72)에서 Idir_tot·Idif_tot이 따로 필요해지면 그때 반환값 다시 정리
+        // 2.2.4 식34, 2.2.5 식35~39. Idir_tot·Idif_tot은 필드에 남겨 CALC.Cal_ItotMonthly()가 음영계수용으로 따로 모음
         // 표면 하나·시간 하나짜리 순수 계산 — 캐싱은 CALC.cs의 Itot 딕셔너리·Cal_Itot 헬퍼에서 처리
         public double Cal_Itot(double beta_ic, double gamma_ic, int i) // Itot, 임의 경사면 총일사량[W/m2]
         {
@@ -235,8 +238,8 @@ namespace main
             double Idif_grnd = (Gsol_d[i] + Gsol_b[i] * Math.Sin(DegToRad(alpha_sol[i]))) * rho_sol_grnd * (1 - Math.Cos(DegToRad(beta_ic))) / 2; // 반사 일사량, ISO 52010-1 <식 35>
             double Icircum = Gsol_d[i] * F1[i] * a / b[i]; // 태양 주변부 산란 일사량, ISO 52010-1 <식 36>
 
-            double Idir_tot = Idir + Icircum;             // 총직달일사량, ISO 52010-1 <식 37>
-            double Idif_tot = Idif - Icircum + Idif_grnd; // 총산란일사량, ISO 52010-1 <식 38>
+            Idir_tot = Idir + Icircum;             // 총직달일사량, ISO 52010-1 <식 37>
+            Idif_tot = Idif - Icircum + Idif_grnd; // 총산란일사량, ISO 52010-1 <식 38>
 
             double Itot = Idir_tot + Idif_tot; // ISO 52010-1 <식 39>
 

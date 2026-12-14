@@ -49,7 +49,7 @@ namespace main
             {
 
                 //string[][] rec = Program.DB.getValue(DB.type.ProjDB, "ZoneEnvelope_3D", "존,우측면돌출각도,좌측면돌출각도,상부돌출각도,주변요소음영각도,우측면돌출길이,좌측면돌출길이,상부돌출길이,주변요소음영길이,번호,방위,기울기,외피유형", "아이디 = '" + "S6_N_WIN_1" + "'");   //창호 혹은 커튼월 가로 세로 나와야함 (임시로 가로길이, 세로길이라고함)
-                string[][] rec = Program.DB.getValue(DB.type.ProjDB, "ZoneEnvelope_3D", "존,우측면돌출각도,좌측면돌출각도,상부돌출각도,주변요소음영각도,우측면돌출길이,좌측면돌출길이,상부돌출길이,주변요소음영길이,번호,방위,기울기,외피유형,창호너비,창호높이,상인방높이,지면으로부터의상인방높이", "번호 = '" + ID + "'");  
+                string[][] rec = Program.DB.getValue(DB.type.ProjDB, "ZoneEnvelope_3D", "존,우측면돌출각도,좌측면돌출각도,상부돌출각도,주변요소음영각도,우측면돌출길이,좌측면돌출길이,상부돌출길이,주변요소음영길이,번호,방위,기울기,외피유형,창호너비,창호높이,상인방높이,지면으로부터의상인방높이,방위각", "번호 = '" + ID + "'");  
                 
                 우측돌출부각도 = Program.UTIL.ToDoubleOrZero(rec[0][1]);
                 좌측돌출부각도 = Program.UTIL.ToDoubleOrZero(rec[0][2]);
@@ -74,56 +74,16 @@ namespace main
                 string[][] var = Program.DB.getValue(DB.type.BaseDB_RESystem, "시간별기후데이터", "위도", "지역 = '" + ValueA[0][0] + "' LIMIT 1");
                 위도 = Program.UTIL.ToDoubleOrZero(var[0][0]);
 
-                //지역,방향,각도(경사)에 따른 월별 설치면직달일사세기 (기후데이터_직달일사량)
+                //창의 (기울기,방위각)별 월평균 설치면 총직달·총산란일사량 — 시간별기후데이터 기반 ISO 52010-1 <식 37·38>, 요구량 일사(Itot_mth)와 같은 키
+                int Degree = (int)Math.Round(경사);
+                int Direction = CALC.ConvertDirectionAngle(Program.UTIL.ToDoubleOrZero(rec[0][17]));
+                CALC.Run_Climate_RESystem(Degree, Direction);
+                double[] 직달 = CALC.Idir_mth.GetValueOrDefault((Degree, Direction));
+                double[] 산란 = CALC.Idif_mth.GetValueOrDefault((Degree, Direction));
                 for (int i = 0; i < 12; i++)
                 {
-                    string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_직달일사량", "일사량", "지역명 ='" + ValueA[0][0] + "' AND 방향 ='" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    설치면직달[i] = Program.UTIL.ToDoubleOrZero(aa[0][0]);
-                }
-
-                //지역,방향,각도에 따른 월별 설치면산란일사세기 (기후데이터_산란일사량)
-                for (int i = 0; i < 12; i++) 
-                {
-                    string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_산란일사량", "일사량", "지역명= '" + ValueA[0][0] + "' AND 방향 = '" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    설치면산란[i] = Program.UTIL.ToDoubleOrZero(aa[0][0]);
-                }
-
-                //지역,방향,각도에 따른 월별 태양고도각 (기후데이터_고도각)
-                for (int i = 0; i < 12; i++)
-                {
-                    //string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_고도각", "고도각", "지역명= '" + ValueA[0][0] + "' AND 방향 = '" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_고도각", "고도각", "지역명= '" + ValueA[0][0] + "' AND 방향 = '" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    태양고도각[i] = Program.UTIL.ToDoubleOrZero(aa[0][0]);
-                    //MessageBox.Show(태양고도각[i].ToString());
-
-                    //int i = 0;
-                    //string s = "";
-
-                    //while (++i <= 12)
-                    //{
-                    //    if (s != "") s += ",";
-                    //    s += "'" + i.ToString() + "월'";
-                    //}
-
-                    //string[][] aa2 = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_고도각", "고도각", "지역명= '" + ValueA[0][0] + "' AND 방향 = '" + "남" + "' AND 각도 ='" + "90" + "˚" + "' AND 기간 IN (" + s + ")");
-
-                    ////i = i;
-                    ////  태양고도각[i] = Program.UTIL.ToDoubleOrZero(aa2[0][0]);
-                    //MessageBox.Show(aa2[0][0].ToString());
-                }
-
-                //방위, 우측에 따른 태양 우측 방위각 (기후데이터_방위각)
-                for (int i = 0; i < 12; i++)
-                {
-                    string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_방위각", "방위각", "방향 = '" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 종류 = '" + "우측" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    태양우측방위각[i] = Program.UTIL.ToDoubleOrZero(aa[0][0]);
-                }
-
-                //방위, 우측에 따른 태양 좌측 방위각 (기후데이터_방위각)
-                for (int i = 0; i < 12; i++)
-                {
-                    string[][] aa = Program.DB.getValue(DB.type.BaseDB_HCneed, "기후데이터_방위각", "방위각", "지역명= '" + ValueA[0][0] + "' AND 방향 = '" + rec[0][10] + "' AND 각도 ='" + rec[0][11] + "˚" + "' AND 종류 = '" + "좌측" + "' AND 기간 ='" + (i + 1).ToString() + "월" + "'");
-                    태양좌측방위각[i] = Program.UTIL.ToDoubleOrZero(aa[0][0]);
+                    설치면직달[i] = 직달[i];
+                    설치면산란[i] = 산란[i];
                 }
             }
             catch (Exception ex)
@@ -517,9 +477,9 @@ namespace main
 
         public void Save()
         {
+            string[][] 프로젝트유형 = Program.DB.getValue(DB.type.ProjDB, "BuildingGeneral", "프로젝트유형번호");
             for(int i = 0; i<12; i++)
             {
-                string[][] 프로젝트유형 = Program.DB.getValue(DB.type.ProjDB, "BuildingGeneral", "프로젝트유형번호");
                 if (프로젝트유형.Length > 0)
                 {
                     Program.DB.setValue(DB.type.ProjDB, "Shade_3D", "번호,프로젝트유형,유형,각도,월,음영계수",

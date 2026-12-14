@@ -13,6 +13,9 @@ namespace main
 
         // (기울기,방위각)을 1도 반올림한 키로 묶은 표면별 월평균 일사량[W/m2] 캐시(시간 평균, QSopCalc/QStrCalc가 ×24×dmth로 직접 월 누적을 만듦) — Run_Climate_Envelope()가 채움
         public static Dictionary<(int Degree, int Direction), double[]> Itot_mth = new Dictionary<(int, int), double[]>();
+        // Itot_mth와 같은 키·같은 시점에 채우는 총직달(식37)·총산란(식38) 월평균[W/m2] — ZoneShade 음영계수의 직달·산란 가중치
+        public static Dictionary<(int Degree, int Direction), double[]> Idir_mth = new Dictionary<(int, int), double[]>();
+        public static Dictionary<(int Degree, int Direction), double[]> Idif_mth = new Dictionary<(int, int), double[]>();
         private static string lastSite = ""; // 지역이 바뀌면 Climate뿐 아니라 Itot_mth도 여기서 같이 무효화함
 
         public CALC()
@@ -49,6 +52,8 @@ namespace main
                 Climate.Cal_SkyClearness();
                 Climate.Cal_BrightnessCoeff();
                 Itot_mth.Clear(); // 예전 지역 기준으로 캐시된 표면별 일사량은 여기서 같이 버림
+                Idir_mth.Clear();
+                Idif_mth.Clear();
             }
 
             lastSite = site;
@@ -73,6 +78,8 @@ namespace main
         {
             double[] dmth = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
             double[] monthly = new double[12];
+            double[] monthly_dir = new double[12];
+            double[] monthly_dif = new double[12];
             int hour = 0; // 0~8759시간을 1월부터 순서대로 훑는 절대 시간 인덱스
 
             for (int mth = 0; mth < 12; mth++)
@@ -82,13 +89,19 @@ namespace main
                     for (int h = 0; h < 24; h++)
                     {
                         monthly[mth] += Climate.Cal_Itot(Degree, Direction, hour);
+                        monthly_dir[mth] += Climate.Idir_tot;
+                        monthly_dif[mth] += Climate.Idif_tot;
                         hour = hour + 1;
                     }
                 }
                 int hoursInMonth = (int)dmth[mth] * 24; // 이 달의 시간 개수
                 monthly[mth] = monthly[mth] / hoursInMonth; // 이 시점까지는 누적합 — 시간수로 나눠 평균으로 바꿈
+                monthly_dir[mth] = monthly_dir[mth] / hoursInMonth;
+                monthly_dif[mth] = monthly_dif[mth] / hoursInMonth;
             }
 
+            Idir_mth[(Degree, Direction)] = monthly_dir;
+            Idif_mth[(Degree, Direction)] = monthly_dif;
             return monthly;
         }
 
@@ -110,6 +123,8 @@ namespace main
             if (currentKeys.SetEquals(Itot_mth.Keys)) return; // 지역이 바뀌었으면 Run_Climate_Site()가 이미 Itot_mth를 비워놓음
 
             Itot_mth.Clear();
+            Idir_mth.Clear();
+            Idif_mth.Clear();
 
             var keys = currentKeys.ToArray();
             for (int k = 0; k < keys.Length; k++)
