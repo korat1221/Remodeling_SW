@@ -81,8 +81,11 @@ namespace main.subcontents.ConstructionRoof
 
         private void TB_Type_comboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-            TB_Type = TB_Type_comboBox.SelectedItem.ToString();
-            Check_LinearPoint(TB_Type);
+            if (TB_Type_comboBox.SelectedItem != null)
+            {
+                TB_Type = TB_Type_comboBox.SelectedItem.ToString();
+                Check_LinearPoint(TB_Type);
+            }
         }
 
         private void Check_LinearPoint(String TB_Type)
