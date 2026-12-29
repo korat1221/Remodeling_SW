@@ -28,7 +28,7 @@ window.addEventListener("message", async (event) => {
     if (o.balance) {
         drawBalance(o.balance);
     }
-    else if (o.donut) {
+    else if (o.donut != null) {
         drawDonut(o.donut,o.size,o.fontSize);
     }
     else {

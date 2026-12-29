@@ -45,6 +45,8 @@
             FinalEnergy_Sim = new ToolStripButton();
             toolStripSeparator4 = new ToolStripSeparator();
             Element_Sim = new ToolStripButton();
+            toolStripSeparator7 = new ToolStripSeparator();
+            PrintButton = new ToolStripButton();
             ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
             splitContainer1.SuspendLayout();
             toolStripContainer1.ContentPanel.SuspendLayout();
@@ -99,10 +101,10 @@
             toolStrip1.ForeColor = Color.FromArgb(218, 229, 239);
             toolStrip1.Dock = DockStyle.None;
             toolStrip1.ImageScalingSize = new Size(35, 35);
-            toolStrip1.Items.AddRange(new ToolStripItem[] { New, toolStripSeparator2, ProjectOpen, toolStripSeparator1, SaveButton, toolStripSeparator6, EnergyNeed_Sim, toolStripSeparator3, AHUNeed_Sim, toolStripSeparator5, FinalEnergy_Sim, toolStripSeparator4, Element_Sim });
+            toolStrip1.Items.AddRange(new ToolStripItem[] { New, toolStripSeparator2, ProjectOpen, toolStripSeparator1, SaveButton, toolStripSeparator6, EnergyNeed_Sim, toolStripSeparator3, AHUNeed_Sim, toolStripSeparator5, FinalEnergy_Sim, toolStripSeparator4, Element_Sim, toolStripSeparator7, PrintButton });
             toolStrip1.Location = new Point(3, 0);
             toolStrip1.Name = "toolStrip1";
-            toolStrip1.Size = new Size(581, 80);
+            toolStrip1.Size = new Size(663, 80);
             toolStrip1.TabIndex = 0;
             // 
             // New
@@ -240,6 +242,26 @@
             Element_Sim.ToolTipText = "요소기술 계산";
             Element_Sim.Click += Element_Sim_Click;
             // 
+            // toolStripSeparator7
+            //
+            toolStripSeparator7.Name = "toolStripSeparator7";
+            toolStripSeparator7.Size = new Size(6, 80);
+            //
+            // PrintButton
+            //
+            PrintButton.AutoSize = false;
+            PrintButton.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            PrintButton.Image = (Image)resources.GetObject("PrintButton.Image");
+            PrintButton.ImageTransparentColor = Color.Magenta;
+            PrintButton.Margin = new Padding(2);
+            PrintButton.Name = "PrintButton";
+            PrintButton.Padding = new Padding(6);
+            PrintButton.Size = new Size(72, 76);
+            PrintButton.Text = "인쇄";
+            PrintButton.TextImageRelation = TextImageRelation.ImageAboveText;
+            PrintButton.ToolTipText = "레포트 일괄 인쇄";
+            PrintButton.Click += PrintButton_Click;
+            //
             // FormMain
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -282,5 +304,7 @@
         private ToolStripSeparator toolStripSeparator5;
         private ToolStripButton SaveButton;
         private ToolStripSeparator toolStripSeparator6;
+        private ToolStripSeparator toolStripSeparator7;
+        private ToolStripButton PrintButton;
     }
 }

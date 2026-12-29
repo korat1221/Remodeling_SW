@@ -172,6 +172,21 @@ namespace main
             MessageBox.Show("요소기술별 계산이 완료되었습니다.");
         }
 
+        private void PrintButton_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                using (subcontents.ReportPrint f = new subcontents.ReportPrint())
+                {
+                    f.ShowDialog(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "레포트 인쇄", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
         private void SaveButton_Click(object sender, EventArgs e)
         {
             string tempInfoPath = null;

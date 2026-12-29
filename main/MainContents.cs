@@ -1033,6 +1033,51 @@ namespace main
                 }
             }
         }
+        // 화면 이동이나 트리 갱신 없이 기존 레포트의 인쇄 데이터만 생성한다.
+        internal string GetReportScript(FormID id, bool before, string[][] numbers)
+        {
+            Form form = forms[(int)id];
+            switch (id)
+            {
+                case FormID.PrintReport_Main:
+                    return before ? ((Building_Report)form).Report_Before() : ((Building_Report)form).Report_After();
+                case FormID.Report_Elec:
+                    return before ? new Error_Report_Elec().Error_Report() : new Saving_Report_Elec().Saving_Report();
+                case FormID.Report_Gas:
+                    return before ? new Error_Report_Gas().Error_Report() : new Saving_Report_Gas().Saving_Report();
+                case FormID.PrintReport_HCneed:
+                    return ((Algorithm_EnergyNeed)form).GetReportScript(numbers);
+                case FormID.Algorithm_Heating:
+                    return ((Algorithm_Heating)form).GetReportScript(numbers);
+                case FormID.Algorithm_Cooling:
+                    return ((Algorithm_Cooling)form).GetReportScript(numbers);
+                case FormID.Algorithm_DHSystem:
+                    return ((Algorithm_DHW)form).GetReportScript(numbers);
+                case FormID.Algorithm_Lighting:
+                    return ((Algorithm_Lighting)form).GetReportScript(numbers);
+                case FormID.Algorithm_AHUSystem:
+                    return ((Algorithm_AHU)form).GetReportScript(numbers);
+                case FormID.Element_Structure:
+                    return before ? ((Element_Structure)form).Report_Before() : ((Element_Structure)form).Report_After();
+                case FormID.Element_Win:
+                    return before ? ((Element_Win)form).Report_Before() : ((Element_Win)form).Report_After();
+                case FormID.Element_Lighting:
+                    return before ? ((Element_Lighting)form).Report_Before() : ((Element_Lighting)form).Report_After();
+                case FormID.Element_ElecHP:
+                    return before ? ((Element_ElecHP)form).Report_Before() : ((Element_ElecHP)form).Report_After();
+                case FormID.Element_GasHP:
+                    return before ? ((Element_GasHP)form).Report_Before() : ((Element_GasHP)form).Report_After();
+                case FormID.Element_Boiler:
+                    return before ? ((Element_Boiler)form).Report_Before() : ((Element_Boiler)form).Report_After();
+                case FormID.Element_Chielr:
+                    return before ? ((Element_Chiler)form).Report_Before() : ((Element_Chiler)form).Report_After();
+                case FormID.Element_RESystem:
+                    return ((Element_RESystem)form).Report_After();
+                default:
+                    throw new InvalidOperationException("인쇄 대상 레포트를 확인해 주세요.");
+            }
+        }
+
         public void DoLoadFormDirect(int idx)
         {
             string[][] value = Program.DB.getValue(DB.type.ProjDB, "BuildingGeneral","프로젝트번호,프로젝트유형,프로젝트명");

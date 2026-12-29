@@ -183,9 +183,14 @@ namespace main.contents.Result
 
         public void LoadData(string ID)            // 리스트에서 항목 더블 클릭시 - 뷰를 ID 의 getValue 값으로 채우기
         {
+            string[][] 번호 = Program.DB.getValue(DB.type.ProjDB, "ZoneLighting_form", "번호", "");
+            runScript(GetReportScript(번호));
+        }
+
+        internal string GetReportScript(string[][] 번호)
+        {
             string s, s2;
             string charts = "";
-            string[][] 번호 = Program.DB.getValue(DB.type.ProjDB, "ZoneLighting_form", "번호", "");
             List<object> items = new List<object>();
             List<object> data = new List<object>();
             List<object>[] zoneData = new List<object>[30]; //존정보
@@ -588,7 +593,7 @@ namespace main.contents.Result
             s2 = System.Text.Json.JsonSerializer.Serialize(data.ToArray());
 
             Debug.Print("start");
-            runScript("init(" + s + "," + s2 + "," + "[" + charts + "])");
+            return "init(" + s + "," + s2 + "," + "[" + charts + "])";
         }
 
         private List<object> BuildLightingImageLayers(string num)

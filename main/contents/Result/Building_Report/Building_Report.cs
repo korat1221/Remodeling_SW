@@ -49,7 +49,7 @@ namespace main.contents.Result.Building_Report
         }
         public void runScript(string script)
         {
-            if (scriptable)
+            if (scriptable && !string.IsNullOrEmpty(script))
             {
                 webView21.CoreWebView2.ExecuteScriptAsync(script);
             }
@@ -75,11 +75,11 @@ namespace main.contents.Result.Building_Report
             string[][] 프로젝트유형 = Program.DB.querySQL(DB.type.ProjListDB, "Select type from projects where current = '1'");
             if (프로젝트유형[0][0] == "1" || 프로젝트유형[0][0] == "4")
             {
-                Report_Before();
+                runScript(Report_Before());
             }
             else
             {
-                Report_After();
+                runScript(Report_After());
             }
         }
 
@@ -678,7 +678,7 @@ namespace main.contents.Result.Building_Report
             return 차트1 + "," + 차트2 + "," + 차트3;
         }
 
-        private void Report_Before()
+        internal string Report_Before()
         {
             string s, s2;
             double d;
@@ -1794,11 +1794,12 @@ namespace main.contents.Result.Building_Report
                 charts += "," + Report_EnergyDetail(items, data);
                 s = System.Text.Json.JsonSerializer.Serialize(items.ToArray());
                 s2 = System.Text.Json.JsonSerializer.Serialize(data.ToArray());
-                runScript("init(" + s + "," + s2 + "," + "[" + charts + "])");
+                return "init(" + s + "," + s2 + "," + "[" + charts + "])";
              }
+            return null;
         }
 
-        private void Report_After()
+        internal string Report_After()
         {
             string s, s2;
             double d;
@@ -3857,9 +3858,10 @@ namespace main.contents.Result.Building_Report
                     
                     Debug.Print("start");
                    
-                    runScript("init(" + s + "," + s2 + "," + "[" + charts + "])");
+                    return "init(" + s + "," + s2 + "," + "[" + charts + "])";
                 }
             }
+            return null;
         }
         private void button1_Click(object sender, EventArgs e)
         {

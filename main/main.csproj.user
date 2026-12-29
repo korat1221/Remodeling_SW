@@ -250,6 +250,9 @@
     <Compile Update="subcontents\EquipmentList\PumpPower.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="subcontents\ReportPrint.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="subcontents\RESystem_FC\FC.cs">
       <SubType>Form</SubType>
     </Compile>
