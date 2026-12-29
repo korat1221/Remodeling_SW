@@ -65,7 +65,7 @@ function drawBalance(b) {
 
     let horizontal = b.horizontal ? true : false;
     let cont = document.getElementById("cont");
-    cont.innerHTML = '<canvas id="myChart" width="' + cont.clientWidth + '" height="' + cont.clientHeight + '"></canvas>';
+    cont.innerHTML = '<canvas id="myChart" width="' + cont.clientWidth + '" height="' + cont.clientHeight + '" style="width: 100%;height: 100%;"></canvas>';
 
     let textColor = function (hex) {
         if (hex.charAt(0) !== '#') return '#000000';
