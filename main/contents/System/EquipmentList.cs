@@ -4171,8 +4171,8 @@ namespace main.contents
                 {
                     if (AHU_dataGridView.Rows[e.RowIndex].Cells[7].Value != null && AHU_dataGridView.Rows[e.RowIndex].Cells[9].Value != null)
                     {
-                        temp_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 7, 0);
-                        all_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 9, 0);
+                        temp_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 7, 1);
+                        all_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 9, 1);
                         Humidity_eta = Calc_HumidityEta_Cooling(temp_eta, all_eta);
                         AHU_dataGridView.Rows[e.RowIndex].Cells[11].Value = Humidity_eta.ToString("0.0");
                     }
@@ -4181,8 +4181,8 @@ namespace main.contents
                 {
                     if (AHU_dataGridView.Rows[e.RowIndex].Cells[8].Value != null && AHU_dataGridView.Rows[e.RowIndex].Cells[10].Value != null)
                     {
-                        temp_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 8, 0);
-                        all_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 10, 0);
+                        temp_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 8, 1);
+                        all_eta = Program.UTIL.dataGridView_doubleComa(AHU_dataGridView, e.RowIndex, 10, 1);
                         Humidity_eta = Calc_HumidityEta_Heating(temp_eta, all_eta);
                         AHU_dataGridView.Rows[e.RowIndex].Cells[12].Value = Humidity_eta.ToString("0.0");
                     }
@@ -4576,8 +4576,8 @@ namespace main.contents
                     {
                         if (HRV_dataGridView.Rows[e.RowIndex].Cells[5].Value.ToString() != "" && HRV_dataGridView.Rows[e.RowIndex].Cells[7].Value.ToString() != "")
                         {
-                            temp_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 5, 0);
-                            all_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 7, 0);
+                            temp_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 5, 1);
+                            all_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 7, 1);
                             Humidity_eta = Calc_HumidityEta_Cooling(temp_eta, all_eta);
                             HRV_dataGridView.Rows[e.RowIndex].Cells[9].Value = Humidity_eta.ToString("0.0");
                         }
@@ -4589,8 +4589,8 @@ namespace main.contents
                     {
                         if (HRV_dataGridView.Rows[e.RowIndex].Cells[6].Value.ToString() != "" && HRV_dataGridView.Rows[e.RowIndex].Cells[8].Value.ToString() != "")
                         {
-                            temp_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 6, 0);
-                            all_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 8, 0);
+                            temp_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 6, 1);
+                            all_eta = Program.UTIL.dataGridView_doubleComa(HRV_dataGridView, e.RowIndex, 8, 1);
                             Humidity_eta = Calc_HumidityEta_Heating(temp_eta, all_eta);
                             HRV_dataGridView.Rows[e.RowIndex].Cells[10].Value = Humidity_eta.ToString("0.0");
                         }
