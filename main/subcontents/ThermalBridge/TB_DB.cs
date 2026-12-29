@@ -242,20 +242,7 @@ public partial class TB_DB : Form
     private void Create_UserNum(int nRow)
     {
         UserTBNum = Program.UTIL.CreateNum("User_TB", "번호", "UTB");
-        double splitnum = Program.UTIL.ToDoubleOrZero(UserTBNum.Substring(3, 2));
-        double Count_UserDB = 0;
-        for (int i = 0; i < TB_dataGridView.Rows.Count; i++)
-        {
-            if (TB_dataGridView.Rows[i].Cells[2].Value != null && TB_dataGridView.Rows[i].Cells[2].Value.ToString() == "사용자DB")
-            {
-                Count_UserDB = Count_UserDB + 1;
-            }
-        }
-        double num = splitnum + Count_UserDB;
-
-        if (num < 10)
-        { TB_dataGridView.Rows[nRow].Cells[1].Value = "UTB0" + num.ToString(); }
-        else { TB_dataGridView.Rows[nRow].Cells[1].Value = "UTB" + num.ToString(); }
+        TB_dataGridView.Rows[nRow].Cells[1].Value = UserTBNum;
     }
     private void Deletebutton_Click(object sender, EventArgs e)
     {
