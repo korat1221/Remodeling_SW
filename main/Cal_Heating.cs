@@ -1143,7 +1143,7 @@ namespace main
 
                         if (Value2[0][0] != "")
                         {
-                           Wh_ce[mth] += Program.UTIL.ToDoubleOrZero(Value2[0][0]) * th_op_day_avg * dop_mth_avg[mth]; 
+                            Wh_ce[mth] += Program.UTIL.ToDoubleOrZero(Value2[0][0]) * thrL[mth];
                         }
                         goto_: int a = 0; a = a;
                     }
