@@ -32,6 +32,10 @@ namespace main.contents
             Icon_pictureBox.SizeMode = PictureBoxSizeMode.Zoom;
             create_datagridview1();
         }
+        public void resetTable()
+        {
+            dataGridView1.Rows.Clear();
+        }
         private void onVisibleChanged(object sender, EventArgs e)
         {
             if (!Visible) { return; }

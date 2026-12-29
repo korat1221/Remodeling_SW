@@ -29,6 +29,8 @@ namespace main.contents
         public void resetSID()
         {
             sid = "";
+            dataGridView1.Rows.Clear();
+            dataGridView2.Rows.Clear();
 
             fillFilterCombos();
 

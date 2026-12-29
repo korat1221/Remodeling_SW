@@ -194,9 +194,12 @@ namespace main.contents
                     sub3dZoneInfo f = (sub3dZoneInfo)form;
 
                     f.resetSID();
+                }
+                if (form.Name == "sub3dBridgeInfo")
+                {
+                    sub3dBridgeInfo f = (sub3dBridgeInfo)form;
 
-
-                    return;
+                    f.resetTable();
                 }
             }
         }
