@@ -88,6 +88,10 @@ namespace main.subcontents
             Frame_dataGridView.Columns.Add("A10", "프레임두께.개폐부.dA.[m]");
             Frame_dataGridView.Columns.Add("A11", "프레임두께.고정부.dB.[m]"); ;
             Frame_dataGridView.Columns.Add("A12", "프레임두께.중간바.dC.[m]");
+            for (int column = 7; column <= 9; column++)
+            {
+                Frame_dataGridView.Columns[column].DefaultCellStyle.Format = "0.000";
+            }
 
             string[][] User_WinFrame = Program.DB.getValue(DB.type.ProjDB, "User_WindowFrame", "번호,DB유형,제품명,제조사,프레임종류,프레임재료,개폐부프레임열관류율,고정부프레임열관류율,중간바프레임열관류율,개폐부프레임두께,고정부프레임두께,중간바프레임두께", "프레임종류 ='" + FrameType + "'");
             if (User_WinFrame.Length > 0)
@@ -98,7 +102,14 @@ namespace main.subcontents
                     int nRow = Frame_dataGridView.Rows.Count - 1;
                     for (int k = 0; k < 12; k++)
                     {
-                        Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = User_WinFrame[n][k];
+                        if (k >= 6 && k <= 8)
+                        {
+                            Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(User_WinFrame[n][k]);
+                        }
+                        else
+                        {
+                            Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = User_WinFrame[n][k];
+                        }
                     }
                 }
             }
@@ -113,7 +124,14 @@ namespace main.subcontents
                     int nRow = Frame_dataGridView.Rows.Count - 1;
                     for (int k = 0; k < 12; k++)
                     {
-                        Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = WinFrame[n][k];
+                        if (k >= 6 && k <= 8)
+                        {
+                            Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = Program.UTIL.ToDoubleOrZero(WinFrame[n][k]);
+                        }
+                        else
+                        {
+                            Frame_dataGridView.Rows[nRow].Cells[k + 1].Value = WinFrame[n][k];
+                        }
                     }
 
                 }

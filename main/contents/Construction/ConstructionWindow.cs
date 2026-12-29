@@ -878,8 +878,8 @@ namespace main.contents
                 if (result == DialogResult.OK)
                 {
                     tabControl1.SelectedTab = tabControl1.TabPages["Glass_tabPage"];
-                    check_FrameMaterial = form.Select_WindowSpacer[4];
-                    check_SingleDoubleType = form.Select_WindowSpacer[5];
+                    check_SingleDoubleType = form.Select_WindowSpacer[4];
+                    check_FrameMaterial = form.Select_WindowSpacer[5];
                     check_LE_CL_V = form.Select_WindowSpacer[10];
                     SpacerName = form.Select_WindowSpacer[3];
                     SpacerName_textBox.Text = SpacerName;
@@ -1052,24 +1052,19 @@ namespace main.contents
         }
         private void Calc_Uw2by2()
         {
-            double width = 2; double height = 2;
-            double percent_open = 50;   // ← 0.5 → 50 (아래에서 /100 하므로 % 단위로)
-            double n_hori = 2; double n_ver = 1;
-            double L_edge = (width - 2 * df_fix) * 2 + (height - 2 * df_fix) * 2;      // 테두리
-            double L_btw = (n_hori - 1) * height + (n_ver - 1) * width;               // 중간바 길이
-            double Af_open = L_edge * percent_open / 100 * df_open;
-            double Af_fix = L_edge * (1 - percent_open / 100) * df_fix;               // ← df_btw → df_fix
-            double Af_btw = L_btw * df_btw;
-            double Area = width * height;
-            double Ag_fix = Math.Max((Area - (Af_open + Af_fix + Af_btw)) * (1 - percent_open / 100), 0);
-            double Ag_open = Math.Max(Area - (Af_open + Af_fix + Af_btw + Ag_fix), 0);
-            double Lg_total = L_edge + 2 * L_btw;                                      // ← 중간바는 양쪽 유리라 ×2
-            double Lg_fix = Lg_total * (1 - percent_open / 100);
-            double Lg_open = Lg_total * (percent_open / 100);
+            // 역산 창(Window_FrameDB.Calc_Uf 기본형)과 같은 2 m×2 m 견본: 왼쪽 개폐 + 오른쪽 고정, 가운데 중간바
+            double Area = 4;
+            double d_sum = df_open + df_fix;
+            double Ag = (2 - (df_open + df_fix + df_btw)) * (2 - d_sum);
+            double Af_open = 2 * df_open + d_sum * (2 - d_sum) / 2;
+            double Af_fix = 2 * df_fix + d_sum * (2 - d_sum) / 2;
+            double Af_btw = df_btw * (2 - d_sum);
+            double Lg_open = 2 * (2 - 2 * df_open) + 2 * (1 - (df_open + 0.5 * df_btw));
+            double Lg_fix = 2 * (2 - 2 * df_fix) + 2 * (1 - (df_fix + 0.5 * df_btw));
             double Uwcalc;
             if (UwMethod == "계산" && Ug != 0 && Uf_fix != 0 && Psi_g_fix != 0)
             {
-                Uwcalc = (Ug * (Ag_fix + Ag_open) + (Uf_open * Af_open) + (Uf_fix * Af_fix) + (Uf_btw * Af_btw) + (Psi_g_fix * Lg_fix) + (Psi_g_open * Lg_open)) / Area;
+                Uwcalc = (Ug * Ag + (Uf_open * Af_open) + (Uf_fix * Af_fix) + (Uf_btw * Af_btw) + (Psi_g_fix * Lg_fix) + (Psi_g_open * Lg_open)) / Area;
             }
             else { Uwcalc = 0; }
 
