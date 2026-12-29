@@ -39,7 +39,14 @@ namespace main.subcontents.HeatingSystem
 
 
             HC_comboBox.Items.Clear();
-            HC_comboBox.Items.AddRange(new string[] { "난방","냉난방" });
+            if (DefaultUse == "기본DB 적용")
+            {
+                HC_comboBox.Items.AddRange(new string[] { "난방", "냉방", "냉난방" });
+            }
+            else
+            {
+                HC_comboBox.Items.AddRange(new string[] { "난방", "냉난방" });
+            }
             HC_comboBox.SelectedIndex = 0;
             Carrier_comboBox.Items.Clear();
             Carrier_comboBox.Items.AddRange(new string[] { "전기", "가스" });
