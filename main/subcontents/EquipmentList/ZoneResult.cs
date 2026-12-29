@@ -96,7 +96,10 @@ namespace main.subcontents
                     for (int mth = 0; mth < 12; mth++)
                     {
                         string[][] 급탕부하 = Program.DB.getValue_SameCheck(DB.type.ProjDB, "Zone_52016_Result", "dwd_mth", "존번호 ='" + Value[n][0] + "' AND 난방_냉방 = '난방' and 월='" + (mth + 1).ToString() + "월'");
-                        dop_mth[mth] = Program.UTIL.ToDoubleOrZero(급탕부하[0][0]);
+                        if (급탕부하.Length > 0)
+                        {
+                            dop_mth[mth] = Program.UTIL.ToDoubleOrZero(급탕부하[0][0]);
+                        }
                     }
                     double[] Qwb_mth = new double[12];
                     double Qwb_a = 0;
